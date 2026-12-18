@@ -781,24 +781,32 @@ function yrDelUI(){
  const p=document.createElement("div");p.id="yimp";p.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:20px";
  const set=new Set([YACT,...Object.keys(YRS)]);for(let y=2027;y<=2045;y++)set.add(String(y));
  const ys=[...set].filter(y=>/^\d{4}$/.test(y)).sort().map(y=>`<option value="${y}">${y}${y==YACT?" (tahun aktif)":YRS[y]?" (ada data)":""}</option>`).join("");
- p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Hapus data tahun</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih tahun, lalu hapus bagian yang ingin diganti. Setelah itu isi ulang sendiri. Isian yang dihapus tidak bisa dikembalikan, dan data tahun lain tidak berubah.</p><label>Tahun<select id="yiy">${ys}</select></label><p class="note"><b>Hapus laporan</b>: catatan pelaksanaan Tahap III–IV, jadwal TW-III &amp; IV, hasil diskusi, dan teks laporan resmi. <b>Hapus program</b>: pemetaan, skor Rapor, catatan pendampingan perencanaan, jadwal pendampingan, kalender kunjungan, dan tanggal kegiatan. Keduanya tidak menghapus identitas dan daftar sekolah. <b>Hapus semua</b> mengosongkan juga identitas dan sekolah.</p><p><button class="btn bg" id="ydl">Hapus laporan</button> <button class="btn bg" id="ydp">Hapus program</button> <button class="btn bg" id="yda">Hapus semua</button></p></div></div>`;
+ p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Hapus data tahun</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih tahun, lalu hapus bagian yang ingin diganti. Setelah itu isi ulang sendiri. Isian yang dihapus tidak bisa dikembalikan, dan data tahun lain tidak berubah. Identitas dan daftar sekolah tidak ikut terhapus kecuali memilih <b>Hapus semua</b>.</p><label>Tahun<select id="yiy">${ys}</select></label>
+<h3 style="margin:14px 0 4px">Laporan resmi</h3><p class="note"><b>Tahap I</b>: pemetaan kesadaran dan kapasitas, skor Rapor Pendidikan. <b>Tahap II</b>: catatan pendampingan perencanaan (Apr–Jun) dan hasil diskusi. <b>Tahap III</b>: catatan pelaksanaan Jul–Sep. <b>Tahap IV</b>: catatan pelaksanaan Okt–Des. <b>Semua laporan</b> menghapus keempat tahap beserta teks laporan resmi.</p><p><button class="btn bg" id="yt1">Hapus Tahap I</button> <button class="btn bg" id="yt2">Hapus Tahap II</button> <button class="btn bg" id="yt3">Hapus Tahap III</button> <button class="btn bg" id="yt4">Hapus Tahap IV</button> <button class="btn bg" id="ydl">Hapus semua laporan</button></p>
+<h3 style="margin:14px 0 4px">Program</h3><p class="note">Jadwal pendampingan (Jan–Des), kalender kunjungan, dan tanggal kegiatan.</p><p><button class="btn bg" id="ydp">Hapus program</button></p>
+<h3 style="margin:14px 0 4px">Semua</h3><p class="note">Mengosongkan juga identitas dan daftar sekolah.</p><p><button class="btn bg" id="yda">Hapus semua</button></p></div></div>`;
  document.body.appendChild(p);
  document.getElementById("yiy").value=YACT;
  document.getElementById("yix").onclick=()=>p.remove();
- [["ydl","lap"],["ydp","prog"],["yda","all"]].forEach(([id,k])=>document.getElementById(id).onclick=()=>yrDel(k,document.getElementById("yiy").value))}
+ [["yt1","t1"],["yt2","t2"],["yt3","t3"],["yt4","t4"],["ydl","lap"],["ydp","prog"],["yda","all"]].forEach(([id,k])=>document.getElementById(id).onclick=()=>yrDel(k,document.getElementById("yiy").value))}
 function yrDel(kind,y){y=String(y);const act=y===YACT,o=act?D:YRS[y];
  if(!o)return alert("Tahun "+y+" belum ada datanya.");
- const nm={lap:"laporan",prog:"program",all:"semua data (termasuk identitas dan daftar sekolah)"}[kind];
- if(!confirm("Hapus "+nm+" tahun "+y+"?\nIsian yang dihapus tidak bisa dikembalikan. Data tahun lain tidak berubah."))return false;
+ const NM={t1:"laporan Tahap I (pemetaan dan skor Rapor)",t2:"laporan Tahap II (catatan pendampingan perencanaan dan hasil diskusi)",t3:"laporan Tahap III (catatan Juli–September)",t4:"laporan Tahap IV (catatan Oktober–Desember)",lap:"semua laporan Tahap I–IV beserta teks laporan resmi",prog:"program (jadwal pendampingan, kalender kunjungan, tanggal kegiatan)",all:"semua data (termasuk identitas dan daftar sekolah)"};
+ if(!confirm("Hapus "+NM[kind]+" tahun "+y+"?\nIsian yang dihapus tidak bisa dikembalikan. Data tahun lain tidak berubah."))return false;
+ const sk=o.sk||[],
+ c1=()=>sk.forEach(s=>{s.kp=[0,0,0,0];s.mp=[0,0,0,0,0,0];s.rp=Array(IND.length).fill(null)}),
+ c2=()=>sk.forEach(s=>{s.pb={};s.lpbd="";s.lrkt=""}),
+ c3=()=>sk.forEach(s=>{if(s.tw)["jul","ago","sep"].forEach(m=>delete s.tw[m])}),
+ c4=()=>sk.forEach(s=>{if(s.tw)["okt","nov","des"].forEach(m=>delete s.tw[m])});
  let n=o;
  if(kind=="all"){n=JSON.parse(JSON.stringify(D0));n.g.thn=y}
- else if(kind=="lap"){(o.sk||[]).forEach(s=>{s.tw={};delete s.jd2;s.lpbd="";s.lrkt=""});o.lap={}}
- else{(o.sk||[]).forEach(s=>{s.kp=[0,0,0,0];s.mp=[0,0,0,0,0,0];s.rp=Array(IND.length).fill(null);s.pb={};s.jd=Array(24).fill(0)});delete o.pk;o.g=o.g||{};for(let m=1;m<=12;m++)o.g["t"+m]=""}
+ else if(kind=="t1")c1();else if(kind=="t2")c2();else if(kind=="t3")c3();else if(kind=="t4")c4();
+ else if(kind=="lap"){c1();c2();c3();c4();o.lap={}}
+ else{sk.forEach(s=>{s.jd=Array(24).fill(0);delete s.jd2});delete o.pk;o.g=o.g||{};for(let m=1;m<=12;m++)o.g["t"+m]=""}
  if(act){D=n;KM=null;loadInd();yrFix()}else YRS[y]=n;
  save();yrPaint();if(act)go(cur);
- const sy=document.getElementById("yiy");if(sy){const v=sy.value;yrPaint();sy.value=v}
+ const sy=document.getElementById("yiy");if(sy){const v=sy.value;sy.innerHTML=[...new Set([YACT,...Object.keys(YRS)].concat(Array.from({length:19},(_,k)=>String(2027+k))))].sort().map(x=>`<option value="${x}">${x}${x==YACT?" (tahun aktif)":YRS[x]?" (ada data)":""}</option>`).join("");sy.value=v}
  return true}
-
 ["2025","2026"].forEach(k=>{delete YRS[k]});
 if(YACT==="2025"||YACT==="2026"){const n=YRS["2027"];delete YRS["2027"];D=n||JSON.parse(JSON.stringify(D0));YACT="2027";KM=null;loadInd()}
 yrFix();yrPaint();
