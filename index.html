@@ -358,7 +358,7 @@ function LAP(X){const {d,AL,TB,sgc,PT,o,g,th}=X,L=D.lap||{},n=D.sk.length,pl=g.t
    "Laporan ini memuat hasil pemetaan kesadaran dan kapasitas perubahan, strategi serta skala prioritas pendampingan, pelaksanaan pendampingan pada Tahap I sampai Tahap IV, serta kesimpulan dan tindak lanjut. Penyusunan laporan didasarkan pada data Rapor Pendidikan, hasil diskusi, dan catatan pendampingan terhadap "+n+" satuan pendidikan dampingan.",
    "Kami menyampaikan terima kasih kepada kepala sekolah, guru, dan seluruh pihak yang telah mendukung pelaksanaan pendampingan. Kami menyadari laporan ini masih memiliki kekurangan, sehingga kritik dan saran yang membangun sangat kami harapkan. Semoga laporan ini bermanfaat bagi peningkatan mutu layanan pendidikan."].map(PG),
   B("",{af:120}),SGR([[tgl],["Penyusun,"],[""],[""],[""],[g.nama||"",1],["NIP. "+(g.nip||"")]]),
-  CT("DAFTAR ISI",{sz:26,pb:1,af:240}),new d.TableOfContents("Daftar Isi",{hyperlink:true,headingStyleRange:"1-2"})],
+  CT("DAFTAR ISI",{sz:26,pb:1,af:240}),...TOCX()],
  body=[
  T1("BAB I PENDAHULUAN",false),T2("A. Latar Belakang"),
  PG("Pendidikan yang bermutu merupakan hak setiap warga negara dan menjadi tanggung jawab bersama seluruh pemangku kepentingan. Peningkatan mutu tersebut tidak cukup dilakukan melalui pemenuhan standar secara administratif, tetapi perlu didukung perencanaan berbasis data, kepemimpinan perubahan yang kuat di satuan pendidikan, dan pendampingan yang berkelanjutan dari pengawas sekolah."),
@@ -411,7 +411,7 @@ function LAP(X){const {d,AL,TB,sgc,PT,o,g,th}=X,L=D.lap||{},n=D.sk.length,pl=g.t
    "Program ini memuat landasan, hasil pemetaan kesadaran dan kapasitas perubahan, strategi serta skala prioritas pendampingan, rencana kegiatan Tahap I sampai Tahap IV, jadwal kunjungan, serta mekanisme monitoring, evaluasi, dan pelaporan terhadap "+n+" satuan pendidikan dampingan. Penyusunannya berpedoman pada data Rapor Pendidikan dan hasil diskusi dengan kepala sekolah.",
    "Kami mengucapkan terima kasih kepada Kepala Dinas, Korwas, kepala sekolah, guru, dan semua pihak yang mendukung penyusunan program ini. Kritik dan saran yang membangun sangat kami harapkan. Semoga program ini bermanfaat bagi peningkatan mutu layanan pendidikan."].map(PG),
   B("",{af:120}),SGR([[tgl],["Penyusun,"],[""],[""],[""],[g.nama||"",1],["NIP. "+(g.nip||"")]]),
-  CT("DAFTAR ISI",{sz:26,pb:1,af:240}),new d.TableOfContents("Daftar Isi",{hyperlink:true,headingStyleRange:"1-2"})],
+  CT("DAFTAR ISI",{sz:26,pb:1,af:240}),...TOCX()],
  PKD=()=>{const C=pkCal(),W=["Sen","Sel","Rab","Kam","Jum","Sab","Min"],fl=x=>x.we?"EEF0F3":x.hol?"FDE8E8":x.act?"FFF1CC":undefined,
   tc=(a,b,fill,hd)=>new d.TableCell({width:{size:100/7,type:d.WidthType.PERCENTAGE},shading:fill?{type:d.ShadingType.CLEAR,fill,color:"auto"}:undefined,margins:{top:30,bottom:30,left:20,right:20},children:[B(a,{al:AL.CENTER,af:0,b:1,sz:hd?20:20,ln:240}),...(hd?[]:[B(b||"",{al:AL.CENTER,af:0,sz:15,ln:210})])]}),
   out=[PG("Kunjungan dibagi bergilir kepada "+C.o.length+" satuan pendidikan pada setiap hari kerja aktif menurut urutan prioritas; tanggal libur dan kegiatan lain dilewati dan jadwal bergeser berurutan. Warna merah muda menandai libur, kuning menandai kegiatan lain, dan abu-abu hari tidak aktif.")];
@@ -492,7 +492,7 @@ ${ms.length?`<p class="kwn">Lengkapi dulu di tab Mulai: ${ms.join(", ")}.</p>`:'
 <label>Saran dan tindak lanjut (satu butir per baris; kosong = draf otomatis)<textarea data-f="lap.sar" rows="5">${E(L.sar||"")}</textarea></label>
 <p class="np"><button class="btn bg" data-a="pv" data-k="lap">Pratinjau</button> <button class="btn" data-a="dl" data-k="lap">Unduh Laporan Lengkap (Word)</button> <button class="btn bg" data-a="pp" data-k="lap">Cetak PDF</button></p>
 <h3 style="margin:16px 0 4px">Laporan per tahap</h3><p class="note">Laporan terpisah untuk tiap tahap, lengkap dengan lampirannya. Cetak PDF membuka kotak cetak browser; pilih "Simpan sebagai PDF" (paling baik di Chrome atau Edge).</p><div class="scroll"><table><thead><tr><th>Tahap</th><th>Periode</th><th></th></tr></thead><tbody>${[["Tahap I","Januari – Maret"],["Tahap II","April – Juni"],["Tahap III","Juli – September"],["Tahap IV","Oktober – Desember"]].map((r,i)=>`<tr><td>Laporan ${r[0]}</td><td>${r[1]}</td><td><button class="btn bg" data-a="pv" data-k="lap${i+1}">Pratinjau</button> <button class="btn bg" data-a="pp" data-k="lap${i+1}">Cetak PDF</button> <button class="btn" data-a="dl" data-k="lap${i+1}">Word</button></td></tr>`).join("")}</tbody></table></div>
-<p class="note">Setelah dibuka di Word, klik kanan pada Daftar Isi lalu pilih Perbarui Bidang (atau tekan F9) agar nomor halaman terisi. Periksa kembali dasar hukum dan isi laporan sebelum disahkan.</p></div>`};
+<p class="note">Nomor halaman pada Daftar Isi sudah terisi otomatis (perkiraan; bila ada perubahan di Word, periksa kembali). Periksa kembali dasar hukum dan isi laporan sebelum disahkan.</p></div>`};
 let PKsw=false,PKsel=null;
 const pkAb=s=>{if(s&&String(s.ab||"").trim())return String(s.ab).trim();const w=String((s&&s.n)||"").trim().split(/\s+/),i=w.findIndex((x,k)=>k>0&&/^\d+$/.test(x));return(i>0?w.slice(0,i+1):w.slice(0,2)).join(" ")||"?"};
 const pkCal=()=>{const P=D.pk=D.pk||{},o=order(),Y=kvY();P.months=P.months||[0,1,2,3,4,5];P.hol=P.hol||[];P.act=P.act||[];P.ov=P.ov||{};
@@ -525,7 +525,7 @@ ${ms.length?`<p class="kwn">Lengkapi dulu di tab Mulai: ${ms.join(", ")}.</p>`:'
 <div class="scroll"><table><thead><tr><th>No.</th><th>Satuan pendidikan</th><th>Strategi</th><th>Prioritas</th></tr></thead><tbody>${o.map((s,i)=>`<tr><td>${i+1}</td><td><b>${E(s.n)}</b></td><td>${tag(s.st)}</td><td>${INFO[s.st].p}</td></tr>`).join("")||'<tr><td colspan="4">Belum ada data. Isi Lampiran 1 dan 3 lebih dulu.</td></tr>'}</tbody></table></div>
 ${pkUI()}
 <p class="np"><button class="btn bg" data-a="pv" data-k="prog">Pratinjau</button> <button class="btn" data-a="dl" data-k="prog">Unduh Program Kerja Lengkap (Word)</button> <button class="btn bg" data-a="pp" data-k="prog">Cetak PDF</button></p>
-<p class="note">Setelah dibuka di Word, klik kanan Daftar Isi lalu pilih Perbarui Bidang (F9). Periksa dasar hukum dan lengkapi rincian anggaran sebelum disahkan.</p></div>`};
+<p class="note">Nomor halaman pada Daftar Isi sudah terisi otomatis (perkiraan; bila ada perubahan di Word, periksa kembali). Periksa dasar hukum dan lengkapi rincian anggaran sebelum disahkan.</p></div>`};
 /* ===== Contoh & Sinkron ===== */
 const emp=v=>!String(v==null?"":v).trim(),any=a=>(a||[]).some(Boolean),st=s=>s.st=strat(s);
 const slug=n=>String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"sekolah";
@@ -868,42 +868,74 @@ function buildDoc(key){const d=window.docx,AL=d.AlignmentType,ks=D.sk,o=order(),
   new d.Table({width:{size:100,type:d.WidthType.PERCENTAGE},borders:{...nb,insideHorizontal:NB,insideVertical:NB},rows:[new d.TableRow({cantSplit:true,children:[...(!g.nk?[sgc([["Mengetahui,"],["Kepala Dinas Pendidikan Kepemudaan dan Olahraga"],[""],[""],[""],[g.kadis||"",1],...(g.pkd?[[g.pkd]]:[]),["NIP. "+(g.nipkd||"")]])]:[]),sgc([["Mengetahui,"],["Korwas/Korwaswil"],[""],[""],[""],[g.korwas||"",1],["NIP. "+(g.nipk||"")]]),sgc([[(g.tempat||"")+" "+sd],["Penyusun, Pengawas Pendamping"],[""],[""],[""],[g.nama||"",1],["NIP. "+(g.nip||"")]])]})]})];
  return new d.Document({sections:[{properties:{page:{size:{orientation:d.PageOrientation.LANDSCAPE},margin:{top:900,bottom:900,left:900,right:900}}},children:ch}]})}
 const FN={lap1:"Laporan-Tahap-I",lap2:"Laporan-Tahap-II",lap3:"Laporan-Tahap-III",lap4:"Laporan-Tahap-IV",lap:"Laporan-Pendampingan",prog:"Program-Kerja-Pengawas",tw4p:"TW4-Pelaksanaan",tw4cd:"TW4-Catatan-Diskusi",tw4dk:"TW4-Dukungan",tw4ub:"TW4-Umpan-Balik",tw1:"TW3-Pelaksanaan",twcd:"TW3-Catatan-Diskusi",twdk:"TW3-Dukungan",twub:"TW3-Umpan-Balik",twjd:"TW3-Jadwal",ppapr:"Hasil-Diskusi-April",ppmei:"Hasil-Diskusi-Mei",ppjun:"Hasil-Diskusi-Juni",pp1:"Pendampingan-Perencanaan",ppjd:"Jadwal-Pendampingan-Perencanaan",all:"Perencanaan-Pendampingan",l1:"Lampiran-1-Kesadaran",l2:"Lampiran-2-Tingkat-Kesadaran",l3:"Lampiran-3-Kapasitas",l4:"Lampiran-4-Tingkat-Kapasitas",t3a:"Tabel-3A-Rapor-Pendidikan",l5:"Lampiran-5-Matriks",l67:"Lampiran-6-7-Strategi-Prioritas",rencana:"Rencana-Pendampingan",jadwal:"Jadwal-Kegiatan"};
+/* docx-preview hanya membaca pageBreakBefore dari gaya; ubah ke jeda halaman eksplisit agar sama dengan Word */
+async function fixPB(bl){try{const z=await JSZip.loadAsync(bl),f=z.file("word/document.xml");if(!f)return bl;let x=await f.async("string");const first=x.indexOf("<w:p>");
+ x=x.replace(/<w:p>(<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*?)<w:pageBreakBefore(?: [^>]*)?\/>((?:(?!<\/w:pPr>)[\s\S])*?<\/w:pPr>)/g,(m,a,b,o)=>"<w:p>"+a+b+(o===first?"":'<w:r><w:br w:type="page"/></w:r>'));
+ z.file("word/document.xml",x);return await z.generateAsync({type:"blob"})}catch(e){return bl}}
 async function previewDocx(k,auto){k=k||"all";
  const old=document.getElementById("pvov");if(old)old.remove();
  const ov=document.createElement("div");ov.id="pvov";
  ov.style.cssText="position:fixed;inset:0;z-index:50;background:#6b7782;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)";
- ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--ac);color:var(--hf)"><b style="flex:1">Pratinjau dokumen</b><button class="hb" id="pvpr">Cetak PDF</button><button class="hb" id="pvdl">Unduh Word</button><button class="hb" id="pvx">Tutup</button></div><div id="pvb" style="flex:1;overflow:auto;padding:8px"><p style="color:#fff;padding:12px">Menyiapkan pratinjau…</p></div>';
+ ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--ac);color:var(--hf)"><b style="flex:1">Pratinjau dokumen</b><button class="hb" id="pvpr">Cetak PDF</button><button class="hb" id="pvdl">Unduh Word</button><button class="hb" id="pvx">Tutup</button></div><div id="pvb" style="flex:1;overflow:auto;padding:8px;display:block;position:static;background:none;text-align:left"><p style="color:#fff;padding:12px">Menyiapkan pratinjau…</p></div>';
  document.body.appendChild(ov);
  ov.querySelector("#pvx").onclick=()=>ov.remove();ov.querySelector("#pvdl").onclick=()=>exportDocx(k);ov.querySelector("#pvpr").onclick=()=>printPv();
  const bd=ov.querySelector("#pvb");
- try{await loadS("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js");const blob=await window.docx.Packer.toBlob(buildDoc(k));
+ try{await loadS("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js");await tocCompute(k);const {blobs,cap}=await tocBlobs(k);
   if(!window.__dpv){await loadS("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");const keep=window.docx;await loadS("https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js");window.__dpv=window.docx;window.docx=keep}
-  bd.innerHTML="";const note=document.createElement("p");note.style.cssText="color:#fff;font-size:13px;margin:4px 8px 10px";note.textContent="Pratinjau ini mendekati tampilan Word. Daftar Isi dan nomor halaman baru terisi setelah dibuka di Word (Perbarui Bidang / F9).";bd.appendChild(note);
-  const c=document.createElement("div");bd.appendChild(c);await window.__dpv.renderAsync(blob,c,null,{className:"docx",inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false});if(auto)printPv()}
+  bd.innerHTML="";const note=document.createElement("p");note.style.cssText="color:#fff;font-size:13px;margin:4px 8px 10px";note.textContent="Pratinjau ini sama dengan hasil cetak PDF (A4, nomor halaman dan Daftar Isi sudah terisi).";bd.appendChild(note);
+  const st={cnt:0,fmt:"decimal"},zw=bd.clientWidth-16;for(let bi=0;bi<blobs.length;bi++){const bl=blobs[bi];const c=document.createElement("div");const pn=cap.sections[bi].properties&&cap.sections[bi].properties.page&&cap.sections[bi].properties.page.pageNumbers;c.dataset.pstart=pn&&pn.start!=null?pn.start:"";c.dataset.pfmt=(pn&&pn.formatType)||"";bd.appendChild(c);await window.__dpv.renderAsync(bl,c,null,PVO);st.fmt=c.dataset.pfmt;if(c.dataset.pstart!=="")st.cnt=+c.dataset.pstart-1;c.querySelectorAll("section.docx").forEach(x=>pagify(x,st,zw));const wr=c.querySelector(".docx-wrapper");if(wr)wr.style.cssText="display:block;padding:0;background:transparent"}{const al=bd.querySelectorAll(".pvpage");if(al.length)al[al.length-1].classList.add("pvlast")}if(auto)printPv()}
  catch(e){bd.innerHTML='<p style="color:#fff;padding:12px">Gagal membuat pratinjau: '+E((e&&e.message)||e)+'</p>'}}
-function printPv(){const ov=document.getElementById("pvov");if(!ov||!ov.querySelector("section.docx"))return alert("Pratinjau belum selesai dibuat. Tunggu sebentar lalu coba lagi.");
- const MM=25.4/96,undo=[];let pc="";
- try{ov.querySelectorAll("section.docx").forEach((sc,i)=>{
-  const cs=getComputedStyle(sc),land=sc.offsetWidth>sc.offsetHeight,pt=parseFloat(cs.paddingTop)*MM,pb=parseFloat(cs.paddingBottom)*MM,pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,
-   avail=sc.clientWidth-pl-pr,pageH=((land?210:297)-pt-pb)/MM;
-  sc.style.setProperty("page","pvs"+i);
-  pc+="@page pvs"+i+"{size:A4 "+(land?"landscape":"portrait")+";margin:"+pt.toFixed(2)+"mm 0 "+pb.toFixed(2)+"mm;@bottom-center{content:counter(page);font:10pt 'Times New Roman',serif;color:#000}}";
-  sc.querySelectorAll("table").forEach(tb=>{
-   const r0=tb.rows[0];
-   if(r0&&!tb.tHead&&tb.rows.length>1&&[...r0.cells].every(c=>c.style.backgroundColor||getComputedStyle(c).backgroundColor!=="rgba(0, 0, 0, 0)")){tb.createTHead().appendChild(r0)}
-   const h=tb.offsetHeight,w=tb.scrollWidth,f=w>avail+1?avail/w:1;
-   if(f<1){tb.style.zoom=f;undo.push(()=>{tb.style.zoom=""})}
-   if(h*f<=pageH*.92){tb.style.breakInside="avoid";undo.push(()=>{tb.style.breakInside=""})}
-   const pv=tb.previousElementSibling;if(pv){pv.style.breakAfter="avoid";undo.push(()=>{pv.style.breakAfter=""})}
-  });
-  undo.push(()=>{sc.style.removeProperty("page")});
- })}catch(e){console.error(e)}
- const st=document.createElement("style");st.textContent=pc+"body.pvp>*:not(#pvov){display:none!important}body.pvp #pvov{position:static!important;display:block!important;background:#fff!important;padding:0!important}body.pvp #pvov>div:first-child,body.pvp #pvb>p{display:none!important}body.pvp #pvb{overflow:visible!important;padding:0!important;background:#fff!important}body.pvp .docx-wrapper{background:#fff!important;padding:0!important;display:block!important}body.pvp .docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;min-height:0!important;overflow:visible!important;display:block!important;break-after:page}body.pvp .docx-wrapper>section.docx:last-child{break-after:auto}body.pvp .docx-wrapper>section.docx>footer{display:none!important}body.pvp .docx-wrapper tr{break-inside:avoid}body.pvp .docx-wrapper thead{display:table-header-group}body.pvp .docx-wrapper table{table-layout:fixed}body.pvp .docx-wrapper p{orphans:2;widows:2}";
+function printPv(){const ov=document.getElementById("pvov");if(!ov||!ov.querySelector(".pvpage"))return alert("Pratinjau belum selesai dibuat. Tunggu sebentar lalu coba lagi.");
+ const pgs=[...ov.querySelectorAll(".pvpage")],zs=pgs.map(x=>x.style.zoom);pgs.forEach(x=>{x.style.zoom=""});
+ const st=document.createElement("style");st.textContent="@page{size:A4 portrait;margin:0}@page pvport{size:A4 portrait;margin:0}@page pvland{size:A4 landscape;margin:0}body.pvp>*:not(#pvov){display:none!important}body.pvp #pvov{position:static!important;display:block!important;background:#fff!important;padding:0!important}body.pvp #pvov>div:first-child,body.pvp #pvb>p{display:none!important}body.pvp #pvb{overflow:visible!important;padding:0!important;background:#fff!important;display:block!important;position:static!important;text-align:left!important}body.pvp .docx-wrapper{display:block!important;padding:0!important;background:#fff!important}body.pvp .pvpage{margin:0!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body.pvp .pvlast{break-after:auto!important}";
  document.head.appendChild(st);document.body.classList.add("pvp");
- const done=()=>{document.body.classList.remove("pvp");st.remove();undo.forEach(f=>{try{f()}catch(e){}});removeEventListener("afterprint",done)};addEventListener("afterprint",done);setTimeout(()=>window.print(),200)}
+ const done=()=>{document.body.classList.remove("pvp");st.remove();pgs.forEach((x,i)=>{x.style.zoom=zs[i]});removeEventListener("afterprint",done)};addEventListener("afterprint",done);setTimeout(()=>window.print(),200)}
+/* Daftar Isi terisi otomatis: nomor halaman dihitung dengan simulasi pembagian halaman (kolom bertinggi satu halaman) */
+const PVO={className:"docx",inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false};
+function TOCX(){const d=window.docx,E0=window.__toc;if(!E0||!E0.length)return [new d.TableOfContents("Daftar Isi",{hyperlink:true,headingStyleRange:"1-2"})];
+ return E0.map(e=>new d.Paragraph({tabStops:[{type:d.TabStopType.RIGHT,position:7900,leader:d.LeaderType.DOT}],indent:{left:e.l>1?400:0},spacing:{after:80},children:[new d.TextRun({text:e.t+"\t"+e.p,font:"Times New Roman",size:24})]}))}
+async function loadDpv(){if(window.__dpv)return;await loadS("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");const keep=window.docx;await loadS("https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js");window.__dpv=window.docx;window.docx=keep}
+async function tocBlobs(k){const DX=window.docx,OD=DX.Document;let cap=null;DX.Document=function(o){cap=o;return new OD(o)};try{buildDoc(k)}finally{DX.Document=OD}
+ const blobs=[];for(const sx of cap.sections)blobs.push(await fixPB(await DX.Packer.toBlob(new OD({styles:cap.styles,features:cap.features,sections:[sx]}))));return {cap,blobs}}
+function prepTables(sc,avail,pageH,undo){sc.querySelectorAll("table").forEach(tb=>{
+ const r0=tb.rows[0];
+ if(r0&&!tb.tHead&&tb.rows.length>1&&[...r0.cells].every(c=>c.style.backgroundColor||getComputedStyle(c).backgroundColor!=="rgba(0, 0, 0, 0)")){tb.createTHead().appendChild(r0)}
+ const h=tb.offsetHeight,w=tb.scrollWidth,f=w>avail+1?avail/w:1;
+ if(f<1){tb.style.zoom=f;undo.push(()=>{tb.style.zoom=""})}
+ if(h*f<=pageH*.92){tb.style.breakInside="avoid";undo.push(()=>{tb.style.breakInside=""})}
+ const pv=tb.previousElementSibling;if(pv){pv.style.breakAfter="avoid";undo.push(()=>{pv.style.breakAfter=""})}})}
+function layoutSec(sc){const MM=25.4/96,cs=getComputedStyle(sc),land=sc.offsetWidth>900,pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,PW=(land?297:210)/MM,PH=(land?210:297)/MM,avail=PW-pl-pr,contentH=PH-1-pt-pb,gap=pl+pr;
+ const hasF=!!sc.querySelector(":scope>footer");sc.querySelectorAll(":scope>footer,:scope>header").forEach(e=>e.remove());
+ prepTables(sc,avail,contentH,[]);
+ if(!document.getElementById("pvmcss")){const st=document.createElement("style");st.id="pvmcss";st.textContent=".pvm tr{break-inside:avoid}.pvm thead{display:table-header-group}.pvm table{table-layout:fixed}.pvm p{orphans:2;widows:2}";document.head.appendChild(st)}
+ sc.classList.add("pvm");Object.assign(sc.style,{padding:"0 "+pl+"px",minHeight:"0",height:contentH+"px",columnWidth:avail+"px",columnGap:gap+"px",columnFill:"auto",overflow:"visible",display:"block",boxSizing:"content-box",width:avail+"px",margin:"0",boxShadow:"none"});
+ const L0=sc.getBoundingClientRect().left+pl,last=[...sc.querySelectorAll("p,table")].pop();let n=1;if(last)n=Math.floor((last.getBoundingClientRect().right-L0-2)/PW)+1;
+ return {land,pt,pb,pl,PW,PH,avail,contentH,pitch:PW,L0,hasF,n:Math.max(1,n)}}
+function measureSec(sc){const L=layoutSec(sc),pgL=e=>Math.floor((e.getBoundingClientRect().left-L.L0+2)/L.pitch)+1;
+ const h=[...sc.querySelectorAll("p")].filter(p=>/docx_heading[12]/i.test(p.className)&&p.textContent.trim()).map(p=>({l:/heading2/i.test(p.className)?2:1,t:p.textContent.trim(),p:pgL(p)}));
+ return {h,n:L.n}}
+const ROM=n=>{const m=[[1000,"m"],[900,"cm"],[500,"d"],[400,"cd"],[100,"c"],[90,"xc"],[50,"l"],[40,"xl"],[10,"x"],[9,"ix"],[5,"v"],[4,"iv"],[1,"i"]];let r="";for(const [v,t] of m)while(n>=v){r+=t;n-=v}return r};
+/* Pratinjau = hasil cetak: tiap halaman A4 dibentuk sendiri (tinggi tetap), lengkap dengan nomor halaman */
+function pagify(sc,st,zw){const L=layoutSec(sc),out=[];
+ for(let i=0;i<L.n;i++){st.cnt++;
+  const box=document.createElement("div");box.className="pvpage";box.style.cssText="position:relative;overflow:hidden;background:#fff;color:#000;width:"+L.PW+"px;height:"+(L.PH-1)+"px;margin:0 auto 14px;box-shadow:0 2px 8px rgba(0,0,0,.45);break-after:page;text-align:left;page:"+(L.land?"pvland":"pvport");
+  if(zw&&zw<L.PW)box.style.zoom=Math.max(.3,(zw-4)/L.PW);
+  const clip=document.createElement("div");clip.style.cssText="position:absolute;left:0;top:"+L.pt+"px;width:"+L.PW+"px;height:"+L.contentH+"px;overflow:hidden";
+  const cl=sc.cloneNode(true);cl.style.position="absolute";cl.style.left="0";cl.style.top="0";cl.style.transform="translateX("+(-i*L.pitch)+"px)";clip.appendChild(cl);box.appendChild(clip);
+  if(L.hasF){const f=document.createElement("div");f.style.cssText="position:absolute;left:0;right:0;bottom:36px;text-align:center;font:10pt 'Times New Roman',Times,serif;color:#000";f.textContent=st.fmt=="lowerRoman"?ROM(st.cnt):st.fmt=="upperRoman"?ROM(st.cnt).toUpperCase():String(st.cnt);box.appendChild(f)}
+  out.push(box)}
+ sc.replaceWith(...out)}
+async function tocCompute(k,phys){await loadDpv();window.__toc=null;
+ for(let it=0;it<2;it++){const {cap,blobs}=await tocBlobs(k),host=document.createElement("div");host.style.cssText="position:absolute;left:-99999px;top:0;width:1300px;visibility:hidden";document.body.appendChild(host);const out=[];let cnt=0;
+  try{for(let i=0;i<blobs.length;i++){const pn=cap.sections[i].properties&&cap.sections[i].properties.page&&cap.sections[i].properties.page.pageNumbers;if(!phys&&pn&&pn.start!=null)cnt=pn.start-1;
+   const c=document.createElement("div");host.appendChild(c);await window.__dpv.renderAsync(blobs[i],c,null,PVO);
+   for(const sc of c.querySelectorAll("section.docx")){const r=measureSec(sc);r.h.forEach(x=>out.push({l:x.l,t:x.t,p:cnt+x.p}));cnt+=r.n}}}
+  finally{host.remove()}
+  window.__toc=out.length?out:null}
+ return window.__toc}
 async function exportDocx(k){k=k||"all";try{
  let dl=null;if(window.claude&&claude.use){try{dl=await claude.use("downloads")}catch(e){}}
- await loadS("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js");const blob=await window.docx.Packer.toBlob(buildDoc(k));
+ await loadS("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js");try{await tocCompute(k)}catch(e){window.__toc=null}const blob=await window.docx.Packer.toBlob(buildDoc(k));
  const fn=FN[k]+"-"+((D.g.thn||"").replace(/[^\w-]/g,"")||"dokumen")+".docx";if(dl)await dl.save({filename:fn,data:blob});else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
  catch(e){if(e&&e.code=="declined")return;alert("Gagal membuat file Word: "+((e&&e.message)||e))}}
 {const h=document.getElementById("ttl");h.addEventListener("input",()=>{D.g.judul=h.textContent.trim();document.title=D.g.judul||"Program Kerja Pengawas Sekolah";save()});h.addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();h.blur()}});h.addEventListener("blur",()=>{if(!h.textContent.trim()){D.g.judul="";h.textContent="Program Kerja Pengawas Sekolah";save()}})}
