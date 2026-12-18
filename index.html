@@ -953,23 +953,27 @@ function yrRestoreApply(o,its,mode,withId){let n=0;o.g=o.g||{};
   if(withId&&s.g)Object.keys(s.g).forEach(k=>{if(k!="thn")o.g[k]=s.g[k]})});
  if(!o.sk.length)o.sk=[mk("","",[0,0,0,0],[0,0,0,0,0,0],[])];
  yrIndReorder(o,[],null);return n}
+function yrOwn(){const sk=JSON.parse(JSON.stringify(SAMPLE2.sk));
+ sk.forEach(s=>{const m=SAMPLE.sk.find(x=>yrKey(x.n)==yrKey(s.n));if(m){if((s.rp||[]).every(v=>v==null))s.rp=m.rp.slice();if(!s.id)s.id=m.id}});
+ return{own:1,y:"2024",o:{g:JSON.parse(JSON.stringify(SAMPLE.g)),sk,ind:[],inm:{}},src:"Data sekolah saya (bawaan aplikasi)"}}
 function yrRestoreUI(){
  if(window.__RO)return alert("Mode pratinjau: akun Anda belum disetujui, jadi pemulihan belum bisa dilakukan.");
  if(document.getElementById("yrst"))return;
- let L=[],NT=[];const $=i=>document.getElementById(i);
+ let L=[yrOwn()],NT=[],FL=0;const $=i=>document.getElementById(i);
  const p=document.createElement("div");p.id="yrst";p.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:20px";
- p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Pulihkan data sekolah</h2><button class="btn bg" id="yrx">Tutup</button></div><div class="card"><p class="note">Pilih berkas cadangan Anda sebelumnya: <b>.json</b> (hasil tombol Ekspor atau "Unduh cadangan semua tahun"), Excel, Word, PDF, atau ZIP. Daftar sekolah di berkas akan dikembalikan ke tahun yang sedang aktif (<b>${E(YACT)}</b>), lengkap dengan skor, strategi, jadwal, dan catatan bulanannya bila berkas .json. Dari Excel, Word, dan PDF hanya nama sekolah dan skor indikator yang terbaca.</p><label>Berkas cadangan<input type="file" id="yrf" multiple accept=".json,.txt,.csv,.xlsx,.xls,.docx,.pdf,.zip"></label><div id="yrl" style="margin:10px 0"></div><div id="yro" hidden><p style="margin:6px 0"><label style="cursor:pointer"><input type="radio" name="yrm" value="merge" checked> <b>Gabungkan</b>: tambah sekolah yang belum ada, perbarui yang namanya sama</label><br><label style="cursor:pointer"><input type="radio" name="yrm" value="replace"> <b>Ganti</b> seluruh daftar sekolah tahun ini</label></p><p style="margin:6px 0"><label style="cursor:pointer"><input type="checkbox" id="yri"> Kembalikan juga identitas pengawas dan tanggal kegiatan</label></p></div><p><button class="btn" id="yrok" disabled>Pulihkan</button></p></div></div>`;
+ p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Pulihkan data sekolah</h2><button class="btn bg" id="yrx">Tutup</button></div><div class="card"><p class="note">Data akan dikembalikan ke tahun yang sedang aktif (<b>${E(YACT)}</b>). Ganti dulu pilihan Tahun di header bila perlu. Tersedia <b>Data sekolah saya</b> (bawaan aplikasi, dari berkas Asli). Anda juga bisa memilih berkas cadangan: <b>.json</b> (hasil Ekspor atau "Unduh cadangan semua tahun"), Excel, Word, PDF, atau ZIP. Dari .json semua isian sekolah ikut kembali; dari Excel, Word, dan PDF hanya nama sekolah dan skor indikator.</p><label>Berkas cadangan (opsional)<input type="file" id="yrf" multiple accept=".json,.txt,.csv,.xlsx,.xls,.docx,.pdf,.zip"></label><div id="yrl" style="margin:10px 0"></div><div id="yro"><p style="margin:6px 0"><label style="cursor:pointer"><input type="radio" name="yrm" value="merge" checked> <b>Gabungkan</b>: tambah sekolah yang belum ada, perbarui yang namanya sama</label><br><label style="cursor:pointer"><input type="radio" name="yrm" value="replace"> <b>Ganti</b> seluruh daftar sekolah tahun ini</label></p><p style="margin:6px 0"><label style="cursor:pointer"><input type="checkbox" id="yri"> Kembalikan juga identitas pengawas dan tanggal kegiatan</label></p></div><p><button class="btn" id="yrok">Pulihkan</button></p></div></div>`;
  document.body.appendChild(p);
+ const rd=()=>{const pick=FL?(L.findIndex(it=>!it.own&&it.y===YACT)>=0?L.findIndex(it=>!it.own&&it.y===YACT):L.findIndex(it=>!it.own)):0;
+  $("yrl").innerHTML=(L.length?"<b>Pilih yang dipulihkan:</b><br>"+L.map((it,i)=>`<label style="display:block;cursor:pointer;margin:3px 0"><input type="checkbox" data-i="${i}" ${i==pick?"checked":""}> ${E(it.src||"berkas")} · tahun ${E(it.y||"tidak terbaca")} · ${yrNSk(it)} sekolah${it.partial?" (dari teks)":""}<br><span class="note">${E(yrSum2(it))}</span></label>`).join(""):"")+(NT.length?"<br>"+NT.map(n=>"⚠ "+E(n)).join("<br>"):"");
+  $("yrok").disabled=!L.length};
+ rd();
  $("yrx").onclick=()=>p.remove();
- $("yrf").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;$("yrl").innerHTML="Membaca "+fs.length+" berkas…";$("yrok").disabled=true;$("yro").hidden=true;
-  const out=[],notes=[];for(const f of fs)await yrFromFile(f,out,notes,0);L=out.filter(it=>yrNSk(it)>0);NT=notes;
-  const bi=L.findIndex(it=>it.y===YACT),pick=bi>=0?bi:(L.length?0:-1);
-  $("yrl").innerHTML=(L.length?"<b>Ditemukan data sekolah. Pilih yang dipulihkan:</b><br>"+L.map((it,i)=>`<label style="display:block;cursor:pointer;margin:3px 0"><input type="checkbox" data-i="${i}" ${i==pick?"checked":""}> ${E(it.src||"berkas")} · tahun ${E(it.y||"tidak terbaca")} · ${yrNSk(it)} sekolah${it.partial?" (dari teks)":""}<br><span class="note">${E(yrSum2(it))}</span></label>`).join(""):"Tidak ada data sekolah yang dikenali di berkas ini.")+(NT.length?"<br>"+NT.map(n=>"⚠ "+E(n)).join("<br>"):"");
-  $("yro").hidden=!L.length;$("yrok").disabled=!L.length};
+ $("yrf").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;$("yrl").innerHTML="Membaca "+fs.length+" berkas…";$("yrok").disabled=true;
+  const out=[],notes=[];for(const f of fs)await yrFromFile(f,out,notes,0);L=out.filter(it=>yrNSk(it)>0);L.push(yrOwn());NT=notes;FL=1;rd()};
  $("yrok").onclick=()=>{try{const its=[...p.querySelectorAll("#yrl input[data-i]:checked")].map(c=>L[+c.dataset.i]);
   if(!its.length)return alert("Centang dulu data sekolah yang mau dipulihkan.");
   const mode=p.querySelector("input[name=yrm]:checked").value,cn=(D.sk||[]).filter(s=>String(s.n||"").trim()).length,nn=its.reduce((a,it)=>a+yrNSk(it),0);
-  if(!confirm(mode=="replace"?"Daftar sekolah tahun "+YACT+" ("+cn+" sekolah) akan diganti dengan "+nn+" sekolah dari berkas. Lanjutkan?":nn+" sekolah dari berkas akan digabungkan ke tahun "+YACT+" dan menimpa sekolah yang namanya sama. Lanjutkan?"))return;
+  if(!confirm(mode=="replace"?"Daftar sekolah tahun "+YACT+" ("+cn+" sekolah) akan diganti dengan "+nn+" sekolah dari sumber yang dipilih. Lanjutkan?":nn+" sekolah dari sumber yang dipilih akan digabungkan ke tahun "+YACT+" dan menimpa sekolah yang namanya sama. Lanjutkan?"))return;
   const n=yrRestoreApply(D,its,mode,$("yri").checked);KM=null;loadInd();yrFix();save();p.remove();go(cur);alert(n+" sekolah dipulihkan ke tahun "+YACT+". Periksa di Lampiran 1.")}catch(e){alert("Gagal memulihkan: "+(e.message||e))}}}
 
 yrFix();yrPaint();
@@ -2062,23 +2066,27 @@ function yrRestoreApply(o,its,mode,withId){let n=0;o.g=o.g||{};
   if(withId&&s.g)Object.keys(s.g).forEach(k=>{if(k!="thn")o.g[k]=s.g[k]})});
  if(!o.sk.length)o.sk=[mk("","",[0,0,0,0],[0,0,0,0,0,0],[])];
  yrIndReorder(o,[],null);return n}
+function yrOwn(){const sk=JSON.parse(JSON.stringify(SAMPLE2.sk));
+ sk.forEach(s=>{const m=SAMPLE.sk.find(x=>yrKey(x.n)==yrKey(s.n));if(m){if((s.rp||[]).every(v=>v==null))s.rp=m.rp.slice();if(!s.id)s.id=m.id}});
+ return{own:1,y:"2024",o:{g:JSON.parse(JSON.stringify(SAMPLE.g)),sk,ind:[],inm:{}},src:"Data sekolah saya (bawaan aplikasi)"}}
 function yrRestoreUI(){
  if(window.__RO)return alert("Mode pratinjau: akun Anda belum disetujui, jadi pemulihan belum bisa dilakukan.");
  if(document.getElementById("yrst"))return;
- let L=[],NT=[];const $=i=>document.getElementById(i);
+ let L=[yrOwn()],NT=[],FL=0;const $=i=>document.getElementById(i);
  const p=document.createElement("div");p.id="yrst";p.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:20px";
- p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Pulihkan data sekolah</h2><button class="btn bg" id="yrx">Tutup</button></div><div class="card"><p class="note">Pilih berkas cadangan Anda sebelumnya: <b>.json</b> (hasil tombol Ekspor atau "Unduh cadangan semua tahun"), Excel, Word, PDF, atau ZIP. Daftar sekolah di berkas akan dikembalikan ke tahun yang sedang aktif (<b>${E(YACT)}</b>), lengkap dengan skor, strategi, jadwal, dan catatan bulanannya bila berkas .json. Dari Excel, Word, dan PDF hanya nama sekolah dan skor indikator yang terbaca.</p><label>Berkas cadangan<input type="file" id="yrf" multiple accept=".json,.txt,.csv,.xlsx,.xls,.docx,.pdf,.zip"></label><div id="yrl" style="margin:10px 0"></div><div id="yro" hidden><p style="margin:6px 0"><label style="cursor:pointer"><input type="radio" name="yrm" value="merge" checked> <b>Gabungkan</b>: tambah sekolah yang belum ada, perbarui yang namanya sama</label><br><label style="cursor:pointer"><input type="radio" name="yrm" value="replace"> <b>Ganti</b> seluruh daftar sekolah tahun ini</label></p><p style="margin:6px 0"><label style="cursor:pointer"><input type="checkbox" id="yri"> Kembalikan juga identitas pengawas dan tanggal kegiatan</label></p></div><p><button class="btn" id="yrok" disabled>Pulihkan</button></p></div></div>`;
+ p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Pulihkan data sekolah</h2><button class="btn bg" id="yrx">Tutup</button></div><div class="card"><p class="note">Data akan dikembalikan ke tahun yang sedang aktif (<b>${E(YACT)}</b>). Ganti dulu pilihan Tahun di header bila perlu. Tersedia <b>Data sekolah saya</b> (bawaan aplikasi, dari berkas Asli). Anda juga bisa memilih berkas cadangan: <b>.json</b> (hasil Ekspor atau "Unduh cadangan semua tahun"), Excel, Word, PDF, atau ZIP. Dari .json semua isian sekolah ikut kembali; dari Excel, Word, dan PDF hanya nama sekolah dan skor indikator.</p><label>Berkas cadangan (opsional)<input type="file" id="yrf" multiple accept=".json,.txt,.csv,.xlsx,.xls,.docx,.pdf,.zip"></label><div id="yrl" style="margin:10px 0"></div><div id="yro"><p style="margin:6px 0"><label style="cursor:pointer"><input type="radio" name="yrm" value="merge" checked> <b>Gabungkan</b>: tambah sekolah yang belum ada, perbarui yang namanya sama</label><br><label style="cursor:pointer"><input type="radio" name="yrm" value="replace"> <b>Ganti</b> seluruh daftar sekolah tahun ini</label></p><p style="margin:6px 0"><label style="cursor:pointer"><input type="checkbox" id="yri"> Kembalikan juga identitas pengawas dan tanggal kegiatan</label></p></div><p><button class="btn" id="yrok">Pulihkan</button></p></div></div>`;
  document.body.appendChild(p);
+ const rd=()=>{const pick=FL?(L.findIndex(it=>!it.own&&it.y===YACT)>=0?L.findIndex(it=>!it.own&&it.y===YACT):L.findIndex(it=>!it.own)):0;
+  $("yrl").innerHTML=(L.length?"<b>Pilih yang dipulihkan:</b><br>"+L.map((it,i)=>`<label style="display:block;cursor:pointer;margin:3px 0"><input type="checkbox" data-i="${i}" ${i==pick?"checked":""}> ${E(it.src||"berkas")} · tahun ${E(it.y||"tidak terbaca")} · ${yrNSk(it)} sekolah${it.partial?" (dari teks)":""}<br><span class="note">${E(yrSum2(it))}</span></label>`).join(""):"")+(NT.length?"<br>"+NT.map(n=>"⚠ "+E(n)).join("<br>"):"");
+  $("yrok").disabled=!L.length};
+ rd();
  $("yrx").onclick=()=>p.remove();
- $("yrf").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;$("yrl").innerHTML="Membaca "+fs.length+" berkas…";$("yrok").disabled=true;$("yro").hidden=true;
-  const out=[],notes=[];for(const f of fs)await yrFromFile(f,out,notes,0);L=out.filter(it=>yrNSk(it)>0);NT=notes;
-  const bi=L.findIndex(it=>it.y===YACT),pick=bi>=0?bi:(L.length?0:-1);
-  $("yrl").innerHTML=(L.length?"<b>Ditemukan data sekolah. Pilih yang dipulihkan:</b><br>"+L.map((it,i)=>`<label style="display:block;cursor:pointer;margin:3px 0"><input type="checkbox" data-i="${i}" ${i==pick?"checked":""}> ${E(it.src||"berkas")} · tahun ${E(it.y||"tidak terbaca")} · ${yrNSk(it)} sekolah${it.partial?" (dari teks)":""}<br><span class="note">${E(yrSum2(it))}</span></label>`).join(""):"Tidak ada data sekolah yang dikenali di berkas ini.")+(NT.length?"<br>"+NT.map(n=>"⚠ "+E(n)).join("<br>"):"");
-  $("yro").hidden=!L.length;$("yrok").disabled=!L.length};
+ $("yrf").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;$("yrl").innerHTML="Membaca "+fs.length+" berkas…";$("yrok").disabled=true;
+  const out=[],notes=[];for(const f of fs)await yrFromFile(f,out,notes,0);L=out.filter(it=>yrNSk(it)>0);L.push(yrOwn());NT=notes;FL=1;rd()};
  $("yrok").onclick=()=>{try{const its=[...p.querySelectorAll("#yrl input[data-i]:checked")].map(c=>L[+c.dataset.i]);
   if(!its.length)return alert("Centang dulu data sekolah yang mau dipulihkan.");
   const mode=p.querySelector("input[name=yrm]:checked").value,cn=(D.sk||[]).filter(s=>String(s.n||"").trim()).length,nn=its.reduce((a,it)=>a+yrNSk(it),0);
-  if(!confirm(mode=="replace"?"Daftar sekolah tahun "+YACT+" ("+cn+" sekolah) akan diganti dengan "+nn+" sekolah dari berkas. Lanjutkan?":nn+" sekolah dari berkas akan digabungkan ke tahun "+YACT+" dan menimpa sekolah yang namanya sama. Lanjutkan?"))return;
+  if(!confirm(mode=="replace"?"Daftar sekolah tahun "+YACT+" ("+cn+" sekolah) akan diganti dengan "+nn+" sekolah dari sumber yang dipilih. Lanjutkan?":nn+" sekolah dari sumber yang dipilih akan digabungkan ke tahun "+YACT+" dan menimpa sekolah yang namanya sama. Lanjutkan?"))return;
   const n=yrRestoreApply(D,its,mode,$("yri").checked);KM=null;loadInd();yrFix();save();p.remove();go(cur);alert(n+" sekolah dipulihkan ke tahun "+YACT+". Periksa di Lampiran 1.")}catch(e){alert("Gagal memulihkan: "+(e.message||e))}}}
 
 yrFix();yrPaint();
