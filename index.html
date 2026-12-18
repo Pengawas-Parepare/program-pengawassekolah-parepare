@@ -791,39 +791,153 @@ function yrSum(o){const sk=o.sk||[];let pb=0,kv=0,sc=0;
  sk.forEach(s=>{if(s.pb&&Object.keys(s.pb).length)pb++;if(Array.isArray(s.kv))kv+=s.kv.length;if(Array.isArray(s.rp)&&s.rp.some(x=>x!=null))sc++});
  const nm=sk.slice(0,4).map(s=>s.n||"(tanpa nama)").join(", ")+(sk.length>4?", dst.":"");
  return "Pengawas: "+((o.g&&o.g.nama)||"(belum diisi)")+" · "+sk.length+" sekolah ("+nm+") · skor terisi "+sc+" sekolah · catatan bulanan "+pb+" sekolah · kunjungan "+kv}
-function yrImportApply(txt,sel){
- const items=yrParse(txt);sel=String(sel);
- items.forEach(it=>{if(items.length==1||!it.y||+it.y<2025)it.y=sel});
- const ow=[...new Set(items.filter(it=>it.y===YACT||YRS[it.y]).map(it=>it.y))].sort();
- if(ow.length&&!confirm("Data tahun "+ow.join(", ")+" sudah ada dan akan diganti dengan data yang diimpor. Lanjutkan?"))return false;
- let first=null;
- items.forEach(it=>{const o=it.o,y=it.y;delete o._yrs;o.g=o.g||{};o.g.thn=y;
-  for(let m=0;m<12;m++){const k="t"+(m+1),v=String(o.g[k]||"").trim();if(v&&!v.endsWith(y))o.g[k]=lastFri(+y,m)}
-  if(y===YACT){D=o;KM=null;loadInd();yrFix()}else{YRS[y]=o;if(!first)first=y}});
- if(first&&!items.some(it=>it.y===YACT))yrSwitch(first);else{save();yrPaint();go(cur)}
- return true}
-function yrPreview(){
- const t=document.getElementById("yit").value,b=document.getElementById("yip"),ok=document.getElementById("yiok"),sy=document.getElementById("yiy");
- if(!t.trim()){b.innerHTML="";ok.disabled=true;return}
- try{const it=yrParse(t);ok.disabled=false;
-  if(it.length==1){const y=it[0].y;if(y&&+y>=2025&&+y<=2035)sy.value=y;
-   b.innerHTML="<b>Dikenali:</b> laporan program kerja pengawas"+(y?", tahun terbaca <b>"+E(y)+"</b>":"")+". Akan masuk ke tahun <b>"+E(sy.value)+"</b> (ubah di pilihan Tahun tujuan bila perlu).<br>"+E(yrSum(it[0].o))}
-  else b.innerHTML="<b>Dikenali:</b> cadangan beberapa tahun. Tiap tahun masuk ke tahun masing-masing:<br>"+it.map(x=>"• <b>"+E(x.y||sy.value)+"</b>: "+E(yrSum(x.o))).join("<br>")}
- catch(e){ok.disabled=true;b.innerHTML="⚠ "+E(e.message)}}
+/* ---- Impor multi-format: .json, Excel, Word, PDF, ZIP ---- */
+const YSUP=["json","txt","csv","xlsx","xls","docx","pdf","zip"],ROM=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+let YIF={items:[],notes:[]};
+const YLB=[
+ ["nipk","nip\\s+korwas(?:wil)?",1],["nipkd","nip\\s+kepala\\s+dinas",1],
+ ["korwas","nama\\s+korwas(?:wil)?",0],["kadis","nama\\s+kepala\\s+dinas(?:\\s+pendidikan(?:\\s+kepemudaan\\s+dan\\s+olahraga)?)?",0],
+ ["pkd","pangkat(?:\\s*\\/\\s*gol\\.?)?\\s+kepala\\s+dinas",1],
+ ["nama","nama\\s+pengawas(?:\\s+sekolah)?",0],["nip","nip(?:\\s+pengawas)?",1],
+ ["pangkat","pangkat(?:\\s*\\/\\s*gol[a-z.]*(?:\\s*\\/\\s*tmt)?)?",0],["jab","jabatan",0],
+ ["tempat","tempat(?:\\s*\\/\\s*kabupaten)?|kabupaten(?:\\s*\\/\\s*kota)?",0],["thn","tahun(?:\\s+pendampingan)?",0]];
+const YLR=YLB.map(([k,s,l])=>[k,new RegExp("^(?:\\d+[.)]\\s*)?(?:"+s+")\\s*:\\s*(.*)$","i"),l?new RegExp("^(?:\\d+[.)]\\s*)?(?:"+s+")\\s+(\\S.*)$","i"):null,new RegExp("^(?:\\d+[.)]\\s*)?(?:"+s+")\\s*:?$","i")]);
+const YSCH=/^(?:SMK[NS]?|SMA[NS]?|SMP[NS]?|SD[NS]?|SLB[NS]?|MTs[NS]?|MTS[NS]?|MA[NS]?|MI[NS]?|TK[NS]?|SKB|PAUD)\.?\s+[A-Za-z0-9]/;
+const yrKey=n=>String(n||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function yrSchoolCell(t){t=String(t||"").replace(/\s+/g," ").trim();
+ t=t.replace(/^(?:satuan pendidikan|nama (?:satuan pendidikan|sekolah)|sekolah)\s*:\s*/i,"").replace(/^\d+\s*[.)]\s*/,"").replace(/^[-•*]\s*/,"");
+ if(!t||t.length>80)return null;
+ let id="";const m=t.match(/\(?\bNPSN\b[\s:]*(\d{8})\)?|\(?\b(\d{8})\b\)?/i);if(m){id=m[1]||m[2];t=t.replace(m[0],"").trim()}
+ t=t.replace(/[\s,;:.\-–]+$/,"").trim();
+ if(!YSCH.test(t)||t.split(" ").length>8)return null;
+ return{n:t,id}}
+async function yrRows(f,ext){const rows=[];
+ if(ext=="pdf"){const buf=await f.arrayBuffer();await loadS(CJ+"pdf.js/3.11.174/pdf.min.js");await loadS(CJ+"pdf.js/3.11.174/pdf.worker.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=CJ+"pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;for(let p=1;p<=pdf.numPages;p++){const tc=await(await pdf.getPage(p)).getTextContent(),L={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(L[y]=L[y]||[]).push([it.transform[4],it.str])});
+   Object.keys(L).sort((a,b)=>b-a).forEach(y=>rows.push([L[y].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(" ").replace(/\s+/g," ")]))}}
+ else if(ext=="docx"){const buf=await f.arrayBuffer();await loadS(CJ+"mammoth/1.6.0/mammoth.browser.min.js");
+  const r=await mammoth.convertToHtml({arrayBuffer:buf}),dc=new DOMParser().parseFromString(r.value,"text/html");
+  dc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,tr").forEach(el=>{const tg=el.tagName;
+   if(tg=="TR"){rows.push([...el.children].map(c=>c.textContent.replace(/\s+/g," ").trim()));return}
+   if(el.closest("td,th")||(tg=="P"&&el.parentElement&&el.parentElement.tagName=="LI"))return;
+   const t=el.textContent.replace(/\s+/g," ").trim();if(t)rows.push([t])})}
+ else if(ext=="xlsx"||ext=="xls"||ext=="csv"){const buf=await f.arrayBuffer();await loadS(CJ+"xlsx/0.18.5/xlsx.full.min.js");const wb=XLSX.read(buf,{type:"array"});
+  wb.SheetNames.forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:""}).forEach(r=>rows.push(r)))}
+ else{(await f.text()).split(/\r?\n/).forEach(l=>{if(l.trim())rows.push([l.trim()])})}
+ return rows}
+function yrExtract(rows,name){
+ const g={},sch=[],byN={},yc={};let cur=null;
+ rows.forEach(r=>{const cs=(Array.isArray(r)?r:[r]).map(c=>String(c??"").replace(/\s+/g," ").trim());
+  cs.forEach((t,i)=>{if(!t)return;
+   if(t.length<=200){
+    const nx=()=>{for(let j=i+1;j<cs.length;j++)if(cs[j]&&cs[j]!=":")return cs[j].replace(/^:\s*/,"");return""};
+    const dm=t.match(/^tanggal\s+kegiatan\s+bulan\s+(XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)\b/i);
+    if(dm){const k="t"+(ROM.indexOf(dm[1].toUpperCase())+1),m=t.match(/(\d{1,2}\s+[A-Za-z]+\s+20\d\d)/)||nx().match(/^(\d{1,2}\s+[A-Za-z]+\s+20\d\d)$/);if(m&&!g[k])g[k]=m[1]}
+    else for(const[k,rc,rl,re]of YLR){let m=t.match(rc),v;
+     if(m)v=m[1];else if(rl&&(m=t.match(rl)))v=m[1];else if(re.test(t))v="";else continue;
+     v=String(v).trim().replace(/^:\s*/,"");if(!v)v=nx();
+     if(v&&v.length<120&&!(k in g))g[k]=v;break}}
+   for(const m of t.matchAll(/tahun\s+(?:pendampingan\s+|pelajaran\s+|anggaran\s+)?(20\d\d)\b/gi))yc[m[1]]=(yc[m[1]]||0)+1});
+  const hit=cs.map(yrSchoolCell).find(Boolean);
+  if(hit){const k=yrKey(hit.n);cur=byN[k]||(byN[k]=sch[sch.push({n:hit.n,id:hit.id||"",rows:[]})-1]);if(!cur.id&&hit.id)cur.id=hit.id;const idc=cs.find(c=>/^\d{8}$/.test(c));if(idc&&!cur.id)cur.id=idc}
+  if(cur)cur.rows.push(r)});
+ let y=null;if(g.thn){const m=String(g.thn).match(/20\d\d/);if(m)y=m[0]}delete g.thn;
+ if(!y){const ks=Object.keys(yc).sort((a,b)=>yc[b]-yc[a]);if(ks.length)y=ks[0]}
+ if(!y){const m=String(name||"").match(/20\d\d/);if(m)y=m[0]}
+ const names={};let warn="";
+ const schools=sch.map(s=>{const c=parseRapor(s.rows);Object.assign(names,LASTPR.names);return{n:s.n,id:s.id,codes:Object.keys(c).length?c:null,fmt2:LASTPR.fmt==2}});
+ if(!sch.length&&Object.keys(parseRapor(rows)).length)warn="skor indikator terbaca, tetapi nama sekolah (misalnya SMKN 1 ...) tidak ditemukan sehingga dilewati";
+ if(!Object.keys(g).length&&!schools.length)return warn?{empty:1,warn}:null;
+ return{partial:true,y,src:name,g,schools,names,warn}}
+function yrIndReorder(o,newCodes,names){
+ const old=[...new Set([...BASE,...(o.ind||[])])].sort(cmpC),all=[...new Set([...old,...newCodes])].sort(cmpC);
+ o.sk.forEach(s=>{const r=Array.isArray(s.rp)?s.rp:[];s.rp=all.map(c=>{const k=old.indexOf(c);return k>=0?(r[k]??null):null})});
+ o.ind=all.filter(c=>!BASE.includes(c));o.inm=Object.assign({},o.inm||{});
+ o.ind.forEach(c=>{if(names&&names[c])o.inm[c]=String(names[c]).slice(0,70)});
+ return all}
+function yrMergePartial(o,p){
+ o.g=o.g||{};Object.keys(p.g).forEach(k=>{o.g[k]=p.g[k]});
+ o.sk=Array.isArray(o.sk)?o.sk:[];
+ if(p.schools.length)o.sk=o.sk.filter(s=>String(s.n||"").trim()||(s.rp||[]).some(x=>x!=null));
+ const codes=new Set();p.schools.forEach(s=>Object.keys(s.codes||{}).forEach(c=>codes.add(c)));
+ p.schools.forEach(s=>{const t=o.sk.find(x=>yrKey(x.n)==yrKey(s.n));if(!t)o.sk.push(mk(s.n,s.id||"",[0,0,0,0],[0,0,0,0,0,0],[]));else if(s.id&&!t.id)t.id=s.id});
+ if(!o.sk.length)o.sk.push(mk("","",[0,0,0,0],[0,0,0,0,0,0],[]));
+ const all=yrIndReorder(o,[...codes],p.names);
+ p.schools.forEach(s=>{if(!s.codes)return;const t=o.sk.find(x=>yrKey(x.n)==yrKey(s.n)),ks=Object.keys(s.codes);
+  ks.forEach(c=>{t.rp[all.indexOf(c)]=s.codes[c]});if(s.fmt2)t.ik=ks.slice();else delete t.ik})}
+async function yrUnzip(f){
+ if(!window.JSZip)await loadS(CJ+"jszip/3.10.1/jszip.min.js");
+ const z=await JSZip.loadAsync(await f.arrayBuffer()),out=[];let n=0;
+ for(const p of Object.keys(z.files)){const e=z.files[p];if(e.dir)continue;const nm=p.split("/").pop();
+  if(!nm||nm[0]=="."||nm.startsWith("~$")||/(^|\/)__MACOSX\//.test(p))continue;
+  const ext=nm.split(".").pop().toLowerCase();if(!YSUP.includes(ext))continue;if(++n>200)break;
+  out.push(new File([await e.async("arraybuffer")],nm))}
+ return out}
+async function yrFromFile(f,out,notes,depth){
+ const ext=f.name.split(".").pop().toLowerCase();
+ try{
+  if(f.size>40e6){notes.push(f.name+": ukuran lebih dari 40 MB, dilewati");return}
+  if(ext=="zip"){if(depth>2){notes.push(f.name+": ZIP bersarang terlalu dalam, dilewati");return}
+   const fs=await yrUnzip(f);if(!fs.length)notes.push(f.name+": tidak ada berkas yang didukung di dalam ZIP");
+   for(const x of fs)await yrFromFile(x,out,notes,(depth||0)+1);return}
+  if(ext=="json"||ext=="txt"){let its=null;try{its=yrParse(await f.text())}catch(e){if(ext=="json"){notes.push(f.name+": "+e.message);return}}
+   if(its){its.forEach(it=>{it.src=f.name;out.push(it)});return}}
+  if(ext=="doc"||ext=="ppt"||ext=="pptx"||ext=="odt"){notes.push(f.name+": format ."+ext+" belum didukung. Simpan ulang sebagai .docx atau .pdf");return}
+  if(!YSUP.includes(ext)){notes.push(f.name+": jenis berkas ."+ext+" tidak didukung");return}
+  const p=yrExtract(await yrRows(f,ext),f.name);
+  if(p&&p.warn)notes.push(f.name+": "+p.warn);
+  if(p&&!p.empty)out.push(p);else if(!p)notes.push(f.name+": tidak ada identitas, daftar sekolah, atau skor indikator yang dikenali")
+ }catch(e){notes.push(f.name+": gagal dibaca ("+(e.message||e)+")")}}
+function yrSum2(it){if(!it.partial)return yrSum(it.o);
+ const g=it.g,ni=Object.keys(g).filter(k=>!/^t\d+$/.test(k)).length,nd=Object.keys(g).length-ni,ns=it.schools.length,sc=it.schools.filter(s=>s.codes).length;
+ return "Identitas "+ni+" bidang"+(g.nama?" (pengawas: "+g.nama+")":"")+" · "+ns+" sekolah"+(ns?" ("+it.schools.slice(0,4).map(s=>s.n).join(", ")+(ns>4?", dst.":"")+")":"")+" · skor indikator "+sc+" sekolah"+(nd?" · "+nd+" tanggal kegiatan":"")}
+function yrImportApply(items,sel){
+ sel=String(sel);const okY=y=>y&&+y>=2025&&+y<=2035,yrs=[...new Set(items.map(it=>it.y).filter(okY))];
+ items.forEach(it=>{it.t=yrs.length>1&&okY(it.y)?it.y:sel});
+ const gr={};items.forEach(it=>{(gr[it.t]=gr[it.t]||[]).push(it)});
+ const rep=[],mrg=[];Object.keys(gr).sort().forEach(t=>{if(t===YACT||YRS[t]){if(gr[t].some(x=>!x.partial))rep.push(t);else mrg.push(t)}});
+ const q=[];if(rep.length)q.push("Data tahun "+rep.join(", ")+" sudah ada dan akan diganti dengan data yang diimpor.");
+ if(mrg.length)q.push("Data tahun "+mrg.join(", ")+" sudah ada. Hasil bacaan dari Excel/Word/PDF digabungkan ke dalamnya dan menimpa bidang yang sama (identitas, skor indikator sekolah yang namanya cocok).");
+ if(q.length&&!confirm(q.join("\n\n")+"\n\nLanjutkan?"))return false;
+ let first=null;const done=[];
+ Object.keys(gr).sort().forEach(t=>{const g=gr[t],fu=g.filter(x=>!x.partial),pa=g.filter(x=>x.partial);let o;
+  if(fu.length)o=fu[0].o;else{const ex=t===YACT?D:YRS[t];o=ex?JSON.parse(JSON.stringify(ex)):{g:Object.assign({},JSON.parse(JSON.stringify(D0.g))),sk:[mk("","",[0,0,0,0],[0,0,0,0,0,0],[])]}}
+  delete o._yrs;o.g=o.g||{};pa.forEach(p=>yrMergePartial(o,p));o.g.thn=t;
+  for(let m=0;m<12;m++){const k="t"+(m+1),v=String(o.g[k]||"").trim();if(v&&!v.endsWith(t))o.g[k]=lastFri(+t,m)}
+  if(fu.length>1)done.push("tahun "+t+": hanya berkas .json pertama dipakai");
+  if(t===YACT){D=o;KM=null;loadInd();yrFix()}else{YRS[t]=o;if(!first)first=t}
+  done.push("tahun "+t+": "+g.length+" sumber")});
+ if(first&&!items.some(it=>it.t===YACT))yrSwitch(first);else{save();yrPaint();go(cur)}
+ return "Impor selesai ("+done.join("; ")+"). Periksa isiannya, lalu ubah bila perlu."}
+function yrPreview(e){
+ const b=document.getElementById("yip"),ok=document.getElementById("yiok"),sy=document.getElementById("yiy"),tx=document.getElementById("yit");if(!b)return;
+ const auto=!e||!e.target||e.target.id!="yiy";let items=YIF.items.slice(),err="";
+ if(tx.value.trim()){try{items=items.concat(yrParse(tx.value).map(x=>(x.src="tempelan",x)))}catch(x){err=x.message}}
+ const nt=YIF.notes.map(n=>"⚠ "+E(n)).join("<br>")+(err?"<br>⚠ "+E(err):"");
+ if(!items.length){ok.disabled=true;b.innerHTML=nt;return}
+ ok.disabled=false;const okY=y=>y&&+y>=2025&&+y<=2035,ys=[...new Set(items.map(it=>it.y).filter(okY))];
+ if(auto&&ys.length==1)sy.value=ys[0];
+ const tg=it=>ys.length>1&&okY(it.y)?it.y:sy.value;
+ b.innerHTML="<b>Dikenali "+items.length+" sumber.</b> "+(ys.length>1?"Tiap sumber masuk ke tahun masing-masing.":"Semua masuk ke tahun <b>"+E(sy.value)+"</b> (ubah di Tahun tujuan bila perlu).")+"<br>"+items.map(it=>"• <b>"+E(tg(it))+"</b>"+(it.src?" ("+E(it.src)+")":"")+": "+E(yrSum2(it))).join("<br>")+(nt?"<br>"+nt:"")}
 function yrImportUI(){
  if(window.__RO)return alert("Mode pratinjau: akun Anda belum disetujui, jadi impor belum bisa dilakukan.");
  if(document.getElementById("yimp"))return;
+ YIF={items:[],notes:[]};
  const p=document.createElement("div");p.id="yimp";p.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:20px";
  let ys="";for(let y=2025;y<=2035;y++)ys+=`<option value="${y}">${y}${y==YACT?" (tahun aktif)":YRS[y]?" (sudah ada data)":""}</option>`;
- p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Impor laporan</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih berkas <b>.json</b> (hasil tombol Ekspor di aplikasi ini atau aplikasi lama) atau tempel datanya. Aplikasi mengenali isinya dan menampilkan ringkasannya dulu: tahun, pengawas, sekolah, dan bagian yang terisi. Setelah diimpor, laporan masuk ke tahun yang sesuai dan bisa diedit seperti biasa. Cadangan beberapa tahun otomatis dibagi ke tahun masing-masing. Tanpa impor, tahun 2027 ke atas dimulai kosong dan diisi sendiri oleh pengawas.</p><div class="fg"><label>Tahun tujuan<select id="yiy">${ys}</select></label><label>Berkas laporan (.json)<input type="file" id="yif" accept=".json,.txt,application/json"></label></div><label>atau tempel data di sini<textarea id="yit" rows="7" placeholder="Tempel di sini…"></textarea></label><div id="yip" class="note" style="margin:8px 0"></div><p><button class="btn" id="yiok" disabled>Impor</button> <button class="btn bg" id="yibk">Unduh cadangan semua tahun</button></p></div></div>`;
+ p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Impor laporan</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih satu atau beberapa berkas: <b>.json</b> (hasil tombol Ekspor), <b>Excel</b> (.xlsx/.xls/.csv), <b>Word</b> (.docx), <b>PDF</b>, atau <b>ZIP</b> berisi berkas-berkas itu. Aplikasi mengenali isinya dan menampilkan ringkasannya dulu. Berkas .json memuat seluruh isi laporan. Dari Excel, Word, dan PDF yang terbaca adalah identitas pengawas, tanggal kegiatan, daftar sekolah, dan skor indikator per sekolah (perlu nama sekolah di dekat skornya). Catatan bulanan, jadwal, dan kunjungan hanya terbawa lewat .json. Berkas .doc lama perlu disimpan ulang sebagai .docx. Cadangan beberapa tahun otomatis dibagi ke tahun masing-masing. Tanpa impor, tahun 2027 ke atas dimulai kosong.</p><div class="fg"><label>Tahun tujuan<select id="yiy">${ys}</select></label><label>Berkas laporan<input type="file" id="yif" multiple accept=".json,.txt,.csv,.xlsx,.xls,.docx,.pdf,.zip"></label></div><label>atau tempel data .json di sini<textarea id="yit" rows="5" placeholder="Tempel di sini…"></textarea></label><div id="yip" class="note" style="margin:8px 0"></div><p><button class="btn" id="yiok" disabled>Impor</button> <button class="btn bg" id="yibk">Unduh cadangan semua tahun</button></p></div></div>`;
  document.body.appendChild(p);
  document.getElementById("yiy").value=YACT;
  document.getElementById("yix").onclick=()=>p.remove();
  document.getElementById("yibk").onclick=()=>yrExport(true);
  document.getElementById("yit").addEventListener("input",yrPreview);
  document.getElementById("yiy").addEventListener("change",yrPreview);
- document.getElementById("yif").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById("yit").value=r.result;yrPreview()};r.readAsText(f)};
- document.getElementById("yiok").onclick=()=>{try{const t=document.getElementById("yit").value;if(!t.trim())return alert("Pilih berkas atau tempel data dulu.");if(yrImportApply(t,document.getElementById("yiy").value))p.remove()}catch(e){alert(e.message)}}}
+ document.getElementById("yif").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;
+  document.getElementById("yip").innerHTML="Membaca "+fs.length+" berkas…";document.getElementById("yiok").disabled=true;
+  const out=[],notes=[];for(const f of fs)await yrFromFile(f,out,notes,0);YIF={items:out,notes};yrPreview()};
+ document.getElementById("yiok").onclick=()=>{try{const t=document.getElementById("yit").value;let its=YIF.items.slice();if(t.trim())its=its.concat(yrParse(t));
+  if(!its.length)return alert("Pilih berkas atau tempel data dulu.");
+  const r=yrImportApply(its,document.getElementById("yiy").value);if(r){p.remove();YIF={items:[],notes:[]};if(typeof r=="string")alert(r)}}catch(e){alert(e.message)}}}
 
 yrFix();yrPaint();
 go(0);
@@ -1744,39 +1858,153 @@ function yrSum(o){const sk=o.sk||[];let pb=0,kv=0,sc=0;
  sk.forEach(s=>{if(s.pb&&Object.keys(s.pb).length)pb++;if(Array.isArray(s.kv))kv+=s.kv.length;if(Array.isArray(s.rp)&&s.rp.some(x=>x!=null))sc++});
  const nm=sk.slice(0,4).map(s=>s.n||"(tanpa nama)").join(", ")+(sk.length>4?", dst.":"");
  return "Pengawas: "+((o.g&&o.g.nama)||"(belum diisi)")+" · "+sk.length+" sekolah ("+nm+") · skor terisi "+sc+" sekolah · catatan bulanan "+pb+" sekolah · kunjungan "+kv}
-function yrImportApply(txt,sel){
- const items=yrParse(txt);sel=String(sel);
- items.forEach(it=>{if(items.length==1||!it.y||+it.y<2025)it.y=sel});
- const ow=[...new Set(items.filter(it=>it.y===YACT||YRS[it.y]).map(it=>it.y))].sort();
- if(ow.length&&!confirm("Data tahun "+ow.join(", ")+" sudah ada dan akan diganti dengan data yang diimpor. Lanjutkan?"))return false;
- let first=null;
- items.forEach(it=>{const o=it.o,y=it.y;delete o._yrs;o.g=o.g||{};o.g.thn=y;
-  for(let m=0;m<12;m++){const k="t"+(m+1),v=String(o.g[k]||"").trim();if(v&&!v.endsWith(y))o.g[k]=lastFri(+y,m)}
-  if(y===YACT){D=o;KM=null;loadInd();yrFix()}else{YRS[y]=o;if(!first)first=y}});
- if(first&&!items.some(it=>it.y===YACT))yrSwitch(first);else{save();yrPaint();go(cur)}
- return true}
-function yrPreview(){
- const t=document.getElementById("yit").value,b=document.getElementById("yip"),ok=document.getElementById("yiok"),sy=document.getElementById("yiy");
- if(!t.trim()){b.innerHTML="";ok.disabled=true;return}
- try{const it=yrParse(t);ok.disabled=false;
-  if(it.length==1){const y=it[0].y;if(y&&+y>=2025&&+y<=2035)sy.value=y;
-   b.innerHTML="<b>Dikenali:</b> laporan program kerja pengawas"+(y?", tahun terbaca <b>"+E(y)+"</b>":"")+". Akan masuk ke tahun <b>"+E(sy.value)+"</b> (ubah di pilihan Tahun tujuan bila perlu).<br>"+E(yrSum(it[0].o))}
-  else b.innerHTML="<b>Dikenali:</b> cadangan beberapa tahun. Tiap tahun masuk ke tahun masing-masing:<br>"+it.map(x=>"• <b>"+E(x.y||sy.value)+"</b>: "+E(yrSum(x.o))).join("<br>")}
- catch(e){ok.disabled=true;b.innerHTML="⚠ "+E(e.message)}}
+/* ---- Impor multi-format: .json, Excel, Word, PDF, ZIP ---- */
+const YSUP=["json","txt","csv","xlsx","xls","docx","pdf","zip"],ROM=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+let YIF={items:[],notes:[]};
+const YLB=[
+ ["nipk","nip\\s+korwas(?:wil)?",1],["nipkd","nip\\s+kepala\\s+dinas",1],
+ ["korwas","nama\\s+korwas(?:wil)?",0],["kadis","nama\\s+kepala\\s+dinas(?:\\s+pendidikan(?:\\s+kepemudaan\\s+dan\\s+olahraga)?)?",0],
+ ["pkd","pangkat(?:\\s*\\/\\s*gol\\.?)?\\s+kepala\\s+dinas",1],
+ ["nama","nama\\s+pengawas(?:\\s+sekolah)?",0],["nip","nip(?:\\s+pengawas)?",1],
+ ["pangkat","pangkat(?:\\s*\\/\\s*gol[a-z.]*(?:\\s*\\/\\s*tmt)?)?",0],["jab","jabatan",0],
+ ["tempat","tempat(?:\\s*\\/\\s*kabupaten)?|kabupaten(?:\\s*\\/\\s*kota)?",0],["thn","tahun(?:\\s+pendampingan)?",0]];
+const YLR=YLB.map(([k,s,l])=>[k,new RegExp("^(?:\\d+[.)]\\s*)?(?:"+s+")\\s*:\\s*(.*)$","i"),l?new RegExp("^(?:\\d+[.)]\\s*)?(?:"+s+")\\s+(\\S.*)$","i"):null,new RegExp("^(?:\\d+[.)]\\s*)?(?:"+s+")\\s*:?$","i")]);
+const YSCH=/^(?:SMK[NS]?|SMA[NS]?|SMP[NS]?|SD[NS]?|SLB[NS]?|MTs[NS]?|MTS[NS]?|MA[NS]?|MI[NS]?|TK[NS]?|SKB|PAUD)\.?\s+[A-Za-z0-9]/;
+const yrKey=n=>String(n||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function yrSchoolCell(t){t=String(t||"").replace(/\s+/g," ").trim();
+ t=t.replace(/^(?:satuan pendidikan|nama (?:satuan pendidikan|sekolah)|sekolah)\s*:\s*/i,"").replace(/^\d+\s*[.)]\s*/,"").replace(/^[-•*]\s*/,"");
+ if(!t||t.length>80)return null;
+ let id="";const m=t.match(/\(?\bNPSN\b[\s:]*(\d{8})\)?|\(?\b(\d{8})\b\)?/i);if(m){id=m[1]||m[2];t=t.replace(m[0],"").trim()}
+ t=t.replace(/[\s,;:.\-–]+$/,"").trim();
+ if(!YSCH.test(t)||t.split(" ").length>8)return null;
+ return{n:t,id}}
+async function yrRows(f,ext){const rows=[];
+ if(ext=="pdf"){const buf=await f.arrayBuffer();await loadS(CJ+"pdf.js/3.11.174/pdf.min.js");await loadS(CJ+"pdf.js/3.11.174/pdf.worker.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=CJ+"pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;for(let p=1;p<=pdf.numPages;p++){const tc=await(await pdf.getPage(p)).getTextContent(),L={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(L[y]=L[y]||[]).push([it.transform[4],it.str])});
+   Object.keys(L).sort((a,b)=>b-a).forEach(y=>rows.push([L[y].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(" ").replace(/\s+/g," ")]))}}
+ else if(ext=="docx"){const buf=await f.arrayBuffer();await loadS(CJ+"mammoth/1.6.0/mammoth.browser.min.js");
+  const r=await mammoth.convertToHtml({arrayBuffer:buf}),dc=new DOMParser().parseFromString(r.value,"text/html");
+  dc.body.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,tr").forEach(el=>{const tg=el.tagName;
+   if(tg=="TR"){rows.push([...el.children].map(c=>c.textContent.replace(/\s+/g," ").trim()));return}
+   if(el.closest("td,th")||(tg=="P"&&el.parentElement&&el.parentElement.tagName=="LI"))return;
+   const t=el.textContent.replace(/\s+/g," ").trim();if(t)rows.push([t])})}
+ else if(ext=="xlsx"||ext=="xls"||ext=="csv"){const buf=await f.arrayBuffer();await loadS(CJ+"xlsx/0.18.5/xlsx.full.min.js");const wb=XLSX.read(buf,{type:"array"});
+  wb.SheetNames.forEach(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:""}).forEach(r=>rows.push(r)))}
+ else{(await f.text()).split(/\r?\n/).forEach(l=>{if(l.trim())rows.push([l.trim()])})}
+ return rows}
+function yrExtract(rows,name){
+ const g={},sch=[],byN={},yc={};let cur=null;
+ rows.forEach(r=>{const cs=(Array.isArray(r)?r:[r]).map(c=>String(c??"").replace(/\s+/g," ").trim());
+  cs.forEach((t,i)=>{if(!t)return;
+   if(t.length<=200){
+    const nx=()=>{for(let j=i+1;j<cs.length;j++)if(cs[j]&&cs[j]!=":")return cs[j].replace(/^:\s*/,"");return""};
+    const dm=t.match(/^tanggal\s+kegiatan\s+bulan\s+(XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)\b/i);
+    if(dm){const k="t"+(ROM.indexOf(dm[1].toUpperCase())+1),m=t.match(/(\d{1,2}\s+[A-Za-z]+\s+20\d\d)/)||nx().match(/^(\d{1,2}\s+[A-Za-z]+\s+20\d\d)$/);if(m&&!g[k])g[k]=m[1]}
+    else for(const[k,rc,rl,re]of YLR){let m=t.match(rc),v;
+     if(m)v=m[1];else if(rl&&(m=t.match(rl)))v=m[1];else if(re.test(t))v="";else continue;
+     v=String(v).trim().replace(/^:\s*/,"");if(!v)v=nx();
+     if(v&&v.length<120&&!(k in g))g[k]=v;break}}
+   for(const m of t.matchAll(/tahun\s+(?:pendampingan\s+|pelajaran\s+|anggaran\s+)?(20\d\d)\b/gi))yc[m[1]]=(yc[m[1]]||0)+1});
+  const hit=cs.map(yrSchoolCell).find(Boolean);
+  if(hit){const k=yrKey(hit.n);cur=byN[k]||(byN[k]=sch[sch.push({n:hit.n,id:hit.id||"",rows:[]})-1]);if(!cur.id&&hit.id)cur.id=hit.id;const idc=cs.find(c=>/^\d{8}$/.test(c));if(idc&&!cur.id)cur.id=idc}
+  if(cur)cur.rows.push(r)});
+ let y=null;if(g.thn){const m=String(g.thn).match(/20\d\d/);if(m)y=m[0]}delete g.thn;
+ if(!y){const ks=Object.keys(yc).sort((a,b)=>yc[b]-yc[a]);if(ks.length)y=ks[0]}
+ if(!y){const m=String(name||"").match(/20\d\d/);if(m)y=m[0]}
+ const names={};let warn="";
+ const schools=sch.map(s=>{const c=parseRapor(s.rows);Object.assign(names,LASTPR.names);return{n:s.n,id:s.id,codes:Object.keys(c).length?c:null,fmt2:LASTPR.fmt==2}});
+ if(!sch.length&&Object.keys(parseRapor(rows)).length)warn="skor indikator terbaca, tetapi nama sekolah (misalnya SMKN 1 ...) tidak ditemukan sehingga dilewati";
+ if(!Object.keys(g).length&&!schools.length)return warn?{empty:1,warn}:null;
+ return{partial:true,y,src:name,g,schools,names,warn}}
+function yrIndReorder(o,newCodes,names){
+ const old=[...new Set([...BASE,...(o.ind||[])])].sort(cmpC),all=[...new Set([...old,...newCodes])].sort(cmpC);
+ o.sk.forEach(s=>{const r=Array.isArray(s.rp)?s.rp:[];s.rp=all.map(c=>{const k=old.indexOf(c);return k>=0?(r[k]??null):null})});
+ o.ind=all.filter(c=>!BASE.includes(c));o.inm=Object.assign({},o.inm||{});
+ o.ind.forEach(c=>{if(names&&names[c])o.inm[c]=String(names[c]).slice(0,70)});
+ return all}
+function yrMergePartial(o,p){
+ o.g=o.g||{};Object.keys(p.g).forEach(k=>{o.g[k]=p.g[k]});
+ o.sk=Array.isArray(o.sk)?o.sk:[];
+ if(p.schools.length)o.sk=o.sk.filter(s=>String(s.n||"").trim()||(s.rp||[]).some(x=>x!=null));
+ const codes=new Set();p.schools.forEach(s=>Object.keys(s.codes||{}).forEach(c=>codes.add(c)));
+ p.schools.forEach(s=>{const t=o.sk.find(x=>yrKey(x.n)==yrKey(s.n));if(!t)o.sk.push(mk(s.n,s.id||"",[0,0,0,0],[0,0,0,0,0,0],[]));else if(s.id&&!t.id)t.id=s.id});
+ if(!o.sk.length)o.sk.push(mk("","",[0,0,0,0],[0,0,0,0,0,0],[]));
+ const all=yrIndReorder(o,[...codes],p.names);
+ p.schools.forEach(s=>{if(!s.codes)return;const t=o.sk.find(x=>yrKey(x.n)==yrKey(s.n)),ks=Object.keys(s.codes);
+  ks.forEach(c=>{t.rp[all.indexOf(c)]=s.codes[c]});if(s.fmt2)t.ik=ks.slice();else delete t.ik})}
+async function yrUnzip(f){
+ if(!window.JSZip)await loadS(CJ+"jszip/3.10.1/jszip.min.js");
+ const z=await JSZip.loadAsync(await f.arrayBuffer()),out=[];let n=0;
+ for(const p of Object.keys(z.files)){const e=z.files[p];if(e.dir)continue;const nm=p.split("/").pop();
+  if(!nm||nm[0]=="."||nm.startsWith("~$")||/(^|\/)__MACOSX\//.test(p))continue;
+  const ext=nm.split(".").pop().toLowerCase();if(!YSUP.includes(ext))continue;if(++n>200)break;
+  out.push(new File([await e.async("arraybuffer")],nm))}
+ return out}
+async function yrFromFile(f,out,notes,depth){
+ const ext=f.name.split(".").pop().toLowerCase();
+ try{
+  if(f.size>40e6){notes.push(f.name+": ukuran lebih dari 40 MB, dilewati");return}
+  if(ext=="zip"){if(depth>2){notes.push(f.name+": ZIP bersarang terlalu dalam, dilewati");return}
+   const fs=await yrUnzip(f);if(!fs.length)notes.push(f.name+": tidak ada berkas yang didukung di dalam ZIP");
+   for(const x of fs)await yrFromFile(x,out,notes,(depth||0)+1);return}
+  if(ext=="json"||ext=="txt"){let its=null;try{its=yrParse(await f.text())}catch(e){if(ext=="json"){notes.push(f.name+": "+e.message);return}}
+   if(its){its.forEach(it=>{it.src=f.name;out.push(it)});return}}
+  if(ext=="doc"||ext=="ppt"||ext=="pptx"||ext=="odt"){notes.push(f.name+": format ."+ext+" belum didukung. Simpan ulang sebagai .docx atau .pdf");return}
+  if(!YSUP.includes(ext)){notes.push(f.name+": jenis berkas ."+ext+" tidak didukung");return}
+  const p=yrExtract(await yrRows(f,ext),f.name);
+  if(p&&p.warn)notes.push(f.name+": "+p.warn);
+  if(p&&!p.empty)out.push(p);else if(!p)notes.push(f.name+": tidak ada identitas, daftar sekolah, atau skor indikator yang dikenali")
+ }catch(e){notes.push(f.name+": gagal dibaca ("+(e.message||e)+")")}}
+function yrSum2(it){if(!it.partial)return yrSum(it.o);
+ const g=it.g,ni=Object.keys(g).filter(k=>!/^t\d+$/.test(k)).length,nd=Object.keys(g).length-ni,ns=it.schools.length,sc=it.schools.filter(s=>s.codes).length;
+ return "Identitas "+ni+" bidang"+(g.nama?" (pengawas: "+g.nama+")":"")+" · "+ns+" sekolah"+(ns?" ("+it.schools.slice(0,4).map(s=>s.n).join(", ")+(ns>4?", dst.":"")+")":"")+" · skor indikator "+sc+" sekolah"+(nd?" · "+nd+" tanggal kegiatan":"")}
+function yrImportApply(items,sel){
+ sel=String(sel);const okY=y=>y&&+y>=2025&&+y<=2035,yrs=[...new Set(items.map(it=>it.y).filter(okY))];
+ items.forEach(it=>{it.t=yrs.length>1&&okY(it.y)?it.y:sel});
+ const gr={};items.forEach(it=>{(gr[it.t]=gr[it.t]||[]).push(it)});
+ const rep=[],mrg=[];Object.keys(gr).sort().forEach(t=>{if(t===YACT||YRS[t]){if(gr[t].some(x=>!x.partial))rep.push(t);else mrg.push(t)}});
+ const q=[];if(rep.length)q.push("Data tahun "+rep.join(", ")+" sudah ada dan akan diganti dengan data yang diimpor.");
+ if(mrg.length)q.push("Data tahun "+mrg.join(", ")+" sudah ada. Hasil bacaan dari Excel/Word/PDF digabungkan ke dalamnya dan menimpa bidang yang sama (identitas, skor indikator sekolah yang namanya cocok).");
+ if(q.length&&!confirm(q.join("\n\n")+"\n\nLanjutkan?"))return false;
+ let first=null;const done=[];
+ Object.keys(gr).sort().forEach(t=>{const g=gr[t],fu=g.filter(x=>!x.partial),pa=g.filter(x=>x.partial);let o;
+  if(fu.length)o=fu[0].o;else{const ex=t===YACT?D:YRS[t];o=ex?JSON.parse(JSON.stringify(ex)):{g:Object.assign({},JSON.parse(JSON.stringify(D0.g))),sk:[mk("","",[0,0,0,0],[0,0,0,0,0,0],[])]}}
+  delete o._yrs;o.g=o.g||{};pa.forEach(p=>yrMergePartial(o,p));o.g.thn=t;
+  for(let m=0;m<12;m++){const k="t"+(m+1),v=String(o.g[k]||"").trim();if(v&&!v.endsWith(t))o.g[k]=lastFri(+t,m)}
+  if(fu.length>1)done.push("tahun "+t+": hanya berkas .json pertama dipakai");
+  if(t===YACT){D=o;KM=null;loadInd();yrFix()}else{YRS[t]=o;if(!first)first=t}
+  done.push("tahun "+t+": "+g.length+" sumber")});
+ if(first&&!items.some(it=>it.t===YACT))yrSwitch(first);else{save();yrPaint();go(cur)}
+ return "Impor selesai ("+done.join("; ")+"). Periksa isiannya, lalu ubah bila perlu."}
+function yrPreview(e){
+ const b=document.getElementById("yip"),ok=document.getElementById("yiok"),sy=document.getElementById("yiy"),tx=document.getElementById("yit");if(!b)return;
+ const auto=!e||!e.target||e.target.id!="yiy";let items=YIF.items.slice(),err="";
+ if(tx.value.trim()){try{items=items.concat(yrParse(tx.value).map(x=>(x.src="tempelan",x)))}catch(x){err=x.message}}
+ const nt=YIF.notes.map(n=>"⚠ "+E(n)).join("<br>")+(err?"<br>⚠ "+E(err):"");
+ if(!items.length){ok.disabled=true;b.innerHTML=nt;return}
+ ok.disabled=false;const okY=y=>y&&+y>=2025&&+y<=2035,ys=[...new Set(items.map(it=>it.y).filter(okY))];
+ if(auto&&ys.length==1)sy.value=ys[0];
+ const tg=it=>ys.length>1&&okY(it.y)?it.y:sy.value;
+ b.innerHTML="<b>Dikenali "+items.length+" sumber.</b> "+(ys.length>1?"Tiap sumber masuk ke tahun masing-masing.":"Semua masuk ke tahun <b>"+E(sy.value)+"</b> (ubah di Tahun tujuan bila perlu).")+"<br>"+items.map(it=>"• <b>"+E(tg(it))+"</b>"+(it.src?" ("+E(it.src)+")":"")+": "+E(yrSum2(it))).join("<br>")+(nt?"<br>"+nt:"")}
 function yrImportUI(){
  if(window.__RO)return alert("Mode pratinjau: akun Anda belum disetujui, jadi impor belum bisa dilakukan.");
  if(document.getElementById("yimp"))return;
+ YIF={items:[],notes:[]};
  const p=document.createElement("div");p.id="yimp";p.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:20px";
  let ys="";for(let y=2025;y<=2035;y++)ys+=`<option value="${y}">${y}${y==YACT?" (tahun aktif)":YRS[y]?" (sudah ada data)":""}</option>`;
- p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Impor laporan</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih berkas <b>.json</b> (hasil tombol Ekspor di aplikasi ini atau aplikasi lama) atau tempel datanya. Aplikasi mengenali isinya dan menampilkan ringkasannya dulu: tahun, pengawas, sekolah, dan bagian yang terisi. Setelah diimpor, laporan masuk ke tahun yang sesuai dan bisa diedit seperti biasa. Cadangan beberapa tahun otomatis dibagi ke tahun masing-masing. Tanpa impor, tahun 2027 ke atas dimulai kosong dan diisi sendiri oleh pengawas.</p><div class="fg"><label>Tahun tujuan<select id="yiy">${ys}</select></label><label>Berkas laporan (.json)<input type="file" id="yif" accept=".json,.txt,application/json"></label></div><label>atau tempel data di sini<textarea id="yit" rows="7" placeholder="Tempel di sini…"></textarea></label><div id="yip" class="note" style="margin:8px 0"></div><p><button class="btn" id="yiok" disabled>Impor</button> <button class="btn bg" id="yibk">Unduh cadangan semua tahun</button></p></div></div>`;
+ p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Impor laporan</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih satu atau beberapa berkas: <b>.json</b> (hasil tombol Ekspor), <b>Excel</b> (.xlsx/.xls/.csv), <b>Word</b> (.docx), <b>PDF</b>, atau <b>ZIP</b> berisi berkas-berkas itu. Aplikasi mengenali isinya dan menampilkan ringkasannya dulu. Berkas .json memuat seluruh isi laporan. Dari Excel, Word, dan PDF yang terbaca adalah identitas pengawas, tanggal kegiatan, daftar sekolah, dan skor indikator per sekolah (perlu nama sekolah di dekat skornya). Catatan bulanan, jadwal, dan kunjungan hanya terbawa lewat .json. Berkas .doc lama perlu disimpan ulang sebagai .docx. Cadangan beberapa tahun otomatis dibagi ke tahun masing-masing. Tanpa impor, tahun 2027 ke atas dimulai kosong.</p><div class="fg"><label>Tahun tujuan<select id="yiy">${ys}</select></label><label>Berkas laporan<input type="file" id="yif" multiple accept=".json,.txt,.csv,.xlsx,.xls,.docx,.pdf,.zip"></label></div><label>atau tempel data .json di sini<textarea id="yit" rows="5" placeholder="Tempel di sini…"></textarea></label><div id="yip" class="note" style="margin:8px 0"></div><p><button class="btn" id="yiok" disabled>Impor</button> <button class="btn bg" id="yibk">Unduh cadangan semua tahun</button></p></div></div>`;
  document.body.appendChild(p);
  document.getElementById("yiy").value=YACT;
  document.getElementById("yix").onclick=()=>p.remove();
  document.getElementById("yibk").onclick=()=>yrExport(true);
  document.getElementById("yit").addEventListener("input",yrPreview);
  document.getElementById("yiy").addEventListener("change",yrPreview);
- document.getElementById("yif").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById("yit").value=r.result;yrPreview()};r.readAsText(f)};
- document.getElementById("yiok").onclick=()=>{try{const t=document.getElementById("yit").value;if(!t.trim())return alert("Pilih berkas atau tempel data dulu.");if(yrImportApply(t,document.getElementById("yiy").value))p.remove()}catch(e){alert(e.message)}}}
+ document.getElementById("yif").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;
+  document.getElementById("yip").innerHTML="Membaca "+fs.length+" berkas…";document.getElementById("yiok").disabled=true;
+  const out=[],notes=[];for(const f of fs)await yrFromFile(f,out,notes,0);YIF={items:out,notes};yrPreview()};
+ document.getElementById("yiok").onclick=()=>{try{const t=document.getElementById("yit").value;let its=YIF.items.slice();if(t.trim())its=its.concat(yrParse(t));
+  if(!its.length)return alert("Pilih berkas atau tempel data dulu.");
+  const r=yrImportApply(its,document.getElementById("yiy").value);if(r){p.remove();YIF={items:[],notes:[]};if(typeof r=="string")alert(r)}}catch(e){alert(e.message)}}}
 
 yrFix();yrPaint();
 go(0);
