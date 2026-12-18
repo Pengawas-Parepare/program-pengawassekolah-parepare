@@ -754,7 +754,7 @@ async function exportDocx(k){k=k||"all";try{
  const fn=FN[k]+"-"+((D.g.thn||"").replace(/[^\w-]/g,"")||"dokumen")+".docx";if(dl)await dl.save({filename:fn,data:blob});else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
  catch(e){if(e&&e.code=="declined")return;alert("Gagal membuat file Word: "+((e&&e.message)||e))}}
 {const h=document.getElementById("ttl");h.addEventListener("input",()=>{D.g.judul=h.textContent.trim();document.title=D.g.judul||"Program Kerja Pengawas Sekolah";save()});h.addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();h.blur()}});h.addEventListener("blur",()=>{if(!h.textContent.trim()){D.g.judul="";h.textContent="Program Kerja Pengawas Sekolah";save()}})}
-/* ===== MULTI-TAHUN: data tiap tahun tersimpan terpisah (mulai 2025) ===== */
+/* ===== MULTI-TAHUN: data tiap tahun tersimpan terpisah (mulai 2027) ===== */
 const MBL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const lastFri=(y,m)=>{const d=new Date(y,m+1,0);while(d.getDay()!=5)d.setDate(d.getDate()-1);return d.getDate()+" "+MBL[m]+" "+y};
 function yrFix(){D.g=D.g||{};D.g.thn=YACT;for(let m=0;m<12;m++){const k="t"+(m+1),v=String(D.g[k]||"").trim();if(v&&!v.endsWith(YACT))D.g[k]=lastFri(+YACT,m)}}
@@ -773,13 +773,13 @@ function yrPaint(){let w=document.getElementById("yrw");
   w.innerHTML='Tahun <select id="yrsel" title="Data tiap tahun tersimpan terpisah" style="background:#fff;color:#000;border:1px solid #000;border-radius:6px;padding:4px 8px;font-weight:700;font-size:13px"></select> <button class="hb" id="yrimp" title="Hapus laporan atau program tahun tertentu">Hapus Data</button>';
   const u=document.getElementById("uname");u.parentNode.insertBefore(w,u);
   document.getElementById("yrsel").addEventListener("change",e=>{if(yrSwitch(e.target.value)===false)yrPaint()});document.getElementById("yrimp").onclick=yrDelUI}
- const s=document.getElementById("yrsel"),set=new Set([YACT,...Object.keys(YRS)]);for(let y=2027;y<=2035;y++)set.add(String(y));
+ const s=document.getElementById("yrsel"),set=new Set([YACT,...Object.keys(YRS)]);for(let y=2027;y<=2045;y++)set.add(String(y));
  s.innerHTML=[...set].filter(y=>/^\d{4}$/.test(y)).sort().map(y=>`<option value="${y}" style="background:#fff;color:#000"${y==YACT?" selected":""}>${y}${y==YACT||YRS[y]?" \u25CF":""}</option>`).join("");s.disabled=!!window.__RO}
 function yrDelUI(){
  if(window.__RO)return alert("Mode pratinjau: akun Anda belum disetujui, jadi penghapusan belum bisa dilakukan.");
  if(document.getElementById("yimp"))return;
  const p=document.createElement("div");p.id="yimp";p.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:20px";
- const set=new Set([YACT,...Object.keys(YRS)]);for(let y=2027;y<=2035;y++)set.add(String(y));
+ const set=new Set([YACT,...Object.keys(YRS)]);for(let y=2027;y<=2045;y++)set.add(String(y));
  const ys=[...set].filter(y=>/^\d{4}$/.test(y)).sort().map(y=>`<option value="${y}">${y}${y==YACT?" (tahun aktif)":YRS[y]?" (ada data)":""}</option>`).join("");
  p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Hapus data tahun</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih tahun, lalu hapus bagian yang ingin diganti. Setelah itu isi ulang sendiri. Isian yang dihapus tidak bisa dikembalikan, dan data tahun lain tidak berubah.</p><label>Tahun<select id="yiy">${ys}</select></label><p class="note"><b>Hapus laporan</b>: catatan pelaksanaan Tahap III–IV, jadwal TW-III &amp; IV, hasil diskusi, dan teks laporan resmi. <b>Hapus program</b>: pemetaan, skor Rapor, catatan pendampingan perencanaan, jadwal pendampingan, kalender kunjungan, dan tanggal kegiatan. Keduanya tidak menghapus identitas dan daftar sekolah. <b>Hapus semua</b> mengosongkan juga identitas dan sekolah.</p><p><button class="btn bg" id="ydl">Hapus laporan</button> <button class="btn bg" id="ydp">Hapus program</button> <button class="btn bg" id="yda">Hapus semua</button></p></div></div>`;
  document.body.appendChild(p);
@@ -799,6 +799,8 @@ function yrDel(kind,y){y=String(y);const act=y===YACT,o=act?D:YRS[y];
  const sy=document.getElementById("yiy");if(sy){const v=sy.value;yrPaint();sy.value=v}
  return true}
 
+["2025","2026"].forEach(k=>{delete YRS[k]});
+if(YACT==="2025"||YACT==="2026"){const n=YRS["2027"];delete YRS["2027"];D=n||JSON.parse(JSON.stringify(D0));YACT="2027";KM=null;loadInd()}
 yrFix();yrPaint();
 go(0);
 </script>
