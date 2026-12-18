@@ -1122,11 +1122,21 @@ async function boot(u,me){
 function importer(uid){
   if($("imp"))return;
   const p=document.createElement("div");p.id="imp";
-  p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Impor Data Lama</h2><button class="btn bg" id="ix">Tutup</button></div><div class="card"><p class="note">Tempel data yang disalin dari aplikasi lama. Data yang ada sekarang akan diganti.</p><textarea id="itx" rows="8" placeholder="Tempel di sini…"></textarea><p><button class="btn" id="iok">Impor</button></p></div></div>`;
+  p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Impor Data Lama</h2><button class="btn bg" id="ix">Tutup</button></div><div class="card"><p class="note"><b>Pilih file</b> cadangan Anda: .json, Excel, Word, PDF, atau ZIP. Tahun yang dikenali masuk ke tahunnya sendiri, tahun lain tidak berubah.</p><label>Pilih file impor<input type="file" id="ifl" multiple accept=".json,.txt,.csv,.xlsx,.xls,.docx,.pdf,.zip"></label><div id="iip" class="note" style="margin:8px 0"></div><p class="note">Atau tempel data yang disalin dari aplikasi lama. Data yang ada sekarang akan diganti.</p><textarea id="itx" rows="8" placeholder="Tempel di sini…"></textarea><p><button class="btn" id="iok">Impor</button></p></div></div>`;
   document.body.appendChild(p);
   $("ix").onclick=()=>p.remove();
+  let IFX={items:[],notes:[],sel:""};
+  const esc=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  $("ifl").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;
+    if(typeof yrFromFile!="function"){$("iip").textContent="Pembaca file belum siap. Muat ulang halaman lalu coba lagi.";return}
+    $("iip").textContent="Membaca "+fs.length+" berkas…";const out=[],notes=[];
+    for(const f of fs)await yrFromFile(f,out,notes,0);
+    const ys=[...new Set(out.map(it=>it.y).filter(y=>y&&+y>=2025&&+y<=2035))];
+    IFX={items:out,notes,sel:ys.length==1?ys[0]:String(YACT)};
+    $("iip").innerHTML=(out.length?"<b>Dikenali "+out.length+" sumber.</b> "+(ys.length>1?"Tiap sumber masuk ke tahun masing-masing.":"Masuk ke tahun <b>"+esc(IFX.sel)+"</b>.")+"<br>"+out.map(it=>"• <b>"+esc(it.y||IFX.sel)+"</b> ("+esc(it.src||"berkas")+"): "+esc(yrSum2(it))).join("<br>"):"Tidak ada data yang dikenali di berkas ini.")+(notes.length?"<br>"+notes.map(n=>"⚠ "+esc(n)).join("<br>"):"")};
   $("iok").onclick=async()=>{
     try{
+      if(IFX.items.length&&!$("itx").value.trim()){const r=yrImportApply(IFX.items,IFX.sel);if(r){p.remove();if(typeof r=="string")alert(r)}return}
       let o=JSON.parse($("itx").value.trim());if(typeof o=="string")o=JSON.parse(o);
       if(!o||!o.sk)throw new Error("Data tidak dikenali. Pastikan yang ditempel hasil salinan dari aplikasi lama.");
       if(!confirm("Ganti data saat ini dengan data yang ditempel?"))return;
