@@ -459,6 +459,21 @@ function LAP(X){const {d,AL,TB,sgc,PT,o,g,th}=X,L=D.lap||{},n=D.sk.length,pl=g.t
  ft=new d.Footer({children:[new d.Paragraph({alignment:AL.CENTER,children:[new d.TextRun({children:[d.PageNumber.CURRENT],font:FT,size:20})]})]}),
  mg={top:1701,bottom:1701,left:2268,right:1701},
  hs=(id,nme,sz,bf)=>({id,name:nme,basedOn:"Normal",next:"Normal",quickFormat:true,run:{font:FT,size:sz,bold:true,color:"000000"},paragraph:{spacing:{before:bf,after:120}}});
+ if(X.tn){const ti=X.tn-1,TT=tahap[ti],tgn=TT[0],per=TT[1],
+  PTK=[["l1","l2","l3","l4","t3a","l5","l67","rencana","jadwal"],["pp1","ppapr","ppmei","ppjun","ppjd"],["tw1","twcd","twdk","twub","twjd"],["tw4p","tw4cd","tw4dk","tw4ub"]][ti].filter(k=>PT[k]),
+  cvT=[CT("LAPORAN PENDAMPINGAN SATUAN PENDIDIKAN",{sz:32,bf:1200,af:60}),CT(tgn.toUpperCase()+" ("+per+")",{sz:32,af:60}),CT("Pelaksanaan pendampingan "+tgn+" pada "+n+" satuan pendidikan dampingan",{b:0,sz:24,af:200}),...cover.slice(3)],
+  isi=[T1("LAPORAN "+tgn.toUpperCase()+" ("+per.toUpperCase()+" "+th+")",false),T2("A. Fokus Kegiatan"),PG(tahap[ti][2]),
+   T2("B. Rencana dan Pelaksanaan"),PG("Rencana kunjungan pada "+tgn+" berjumlah "+wk(ti)+" kali kunjungan mingguan. Tanggal kegiatan: "+tg(ti*3+1)+"."+(ti>=2?" Tercatat "+jl(ti==2?M3:M4)+" kegiatan pendampingan pada satuan pendidikan dampingan.":"")),
+   ...(ti==0?[T2("C. Hasil Pemetaan"),PG("Dari "+n+" satuan pendidikan dampingan, "+kd+" berada pada tingkat kesadaran Berdaya dan "+kb+" pada tingkat Berkembang. Pada aspek kapasitas, terdapat "+ak[0]+" satuan pendidikan berkapasitas Rendah, "+ak[1]+" Sedang, dan "+ak[2]+" Tinggi. Rata-rata skor Rapor Pendidikan yang dianalisis adalah "+ra+" (skala 1–3)."),
+    TBL(["No.","Nama satuan pendidikan","Kesadaran","Kapasitas","Rata-rata skor Rapor","Strategi","Prioritas"],D.sk.map((s,i)=>{const t=strat(s);return[i+1,s.n||"",kes(s)||"-",kap(s)||"-",avg(s)==null?"-":avg(s).toFixed(2).replace(".",","),t||"-",t?INFO[t].p:"-"]}),[5,30,11,11,13,18,12]),
+    T2("D. Distribusi Strategi dan Prioritas"),TBL(["Strategi","Prioritas","Jumlah","Satuan pendidikan"],Object.keys(INFO).map(k=>[k,INFO[k].p,String(o.filter(s=>s.st==k).length),nm(o.filter(s=>s.st==k))]),[22,12,9,57])]:[]),
+   ...(ti==1?[T2("C. Kegiatan Tiap Satuan Pendidikan"),TBL(["No.","Nama satuan pendidikan","Prioritas","April","Mei","Juni"],o.map((s,i)=>[i+1,s.n,INFO[s.st].p,kg(s,"apr"),kg(s,"mei"),kg(s,"jun")]),[5,29,12,18,18,18])]:[]),
+   ...(ti>=2?[PG("Hasil diskusi, dukungan, serta refleksi dan umpan balik tiap satuan pendidikan disajikan pada lampiran laporan ini.")]:[]),
+   PG("Demikian laporan "+tgn+" ini disusun sebagai pertanggungjawaban pelaksanaan pendampingan satuan pendidikan."),B("",{af:200}),SGR([[tgl],[g.jab||"Penyusun, Pengawas Sekolah"],[""],[""],[""],[g.nama||"",1],["NIP. "+(g.nip||"")]])];
+  return new d.Document({styles:{default:{document:{run:{font:FT,size:Z}}},paragraphStyles:[hs("Heading1","Heading 1",26,240),hs("Heading2","Heading 2",24,200)]},
+   sections:[{properties:{page:{margin:mg}},children:cvT},
+    {properties:{page:{margin:mg,pageNumbers:{start:1,formatType:d.NumberFormat.DECIMAL}}},footers:{default:ft},children:isi},
+    ...(PTK.length?[{properties:{page:{size:{orientation:d.PageOrientation.LANDSCAPE},margin:{top:900,bottom:900,left:900,right:900},pageNumbers:{formatType:d.NumberFormat.DECIMAL}}},footers:{default:ft},children:[T1("LAMPIRAN "+tgn.toUpperCase(),false),...PTK.flatMap(k=>PT[k]())]}]:[])]})}
  return new d.Document({features:{updateFields:true},styles:{default:{document:{run:{font:FT,size:Z}}},paragraphStyles:[hs("Heading1","Heading 1",26,240),hs("Heading2","Heading 2",24,200)]},
   sections:[{properties:{page:{margin:mg}},children:PRG?cv2:cover},
    {properties:{page:{margin:mg,pageNumbers:{start:1,formatType:d.NumberFormat.LOWER_ROMAN}}},footers:{default:ft},children:PRG?fr2:front},
@@ -471,7 +486,8 @@ ${ms.length?`<p class="kwn">Lengkapi dulu di tab Mulai: ${ms.join(", ")}.</p>`:'
 <label>Dasar hukum (satu butir per baris; kosong = daftar standar yang perlu Anda periksa)<textarea data-f="lap.dasar" rows="6" placeholder="Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;">${E(L.dasar||"")}</textarea></label>
 <label>Kesimpulan (satu butir per baris; kosong = draf otomatis dari data)<textarea data-f="lap.kes" rows="5">${E(L.kes||"")}</textarea></label>
 <label>Saran dan tindak lanjut (satu butir per baris; kosong = draf otomatis)<textarea data-f="lap.sar" rows="5">${E(L.sar||"")}</textarea></label>
-<p class="np"><button class="btn bg" data-a="pv" data-k="lap">Pratinjau</button> <button class="btn" data-a="dl" data-k="lap">Unduh Laporan Lengkap (Word)</button></p>
+<p class="np"><button class="btn bg" data-a="pv" data-k="lap">Pratinjau</button> <button class="btn" data-a="dl" data-k="lap">Unduh Laporan Lengkap (Word)</button> <button class="btn bg" data-a="pp" data-k="lap">Cetak PDF</button></p>
+<h3 style="margin:16px 0 4px">Laporan per tahap</h3><p class="note">Laporan terpisah untuk tiap tahap, lengkap dengan lampirannya. Cetak PDF membuka kotak cetak browser; pilih "Simpan sebagai PDF" (paling baik di Chrome atau Edge).</p><div class="scroll"><table><thead><tr><th>Tahap</th><th>Periode</th><th></th></tr></thead><tbody>${[["Tahap I","Januari – Maret"],["Tahap II","April – Juni"],["Tahap III","Juli – September"],["Tahap IV","Oktober – Desember"]].map((r,i)=>`<tr><td>Laporan ${r[0]}</td><td>${r[1]}</td><td><button class="btn bg" data-a="pv" data-k="lap${i+1}">Pratinjau</button> <button class="btn bg" data-a="pp" data-k="lap${i+1}">Cetak PDF</button> <button class="btn" data-a="dl" data-k="lap${i+1}">Word</button></td></tr>`).join("")}</tbody></table></div>
 <p class="note">Setelah dibuka di Word, klik kanan pada Daftar Isi lalu pilih Perbarui Bidang (atau tekan F9) agar nomor halaman terisi. Periksa kembali dasar hukum dan isi laporan sebelum disahkan.</p></div>`};
 let PKsw=false,PKsel=null;
 const pkAb=s=>{if(s&&String(s.ab||"").trim())return String(s.ab).trim();const w=String((s&&s.n)||"").trim().split(/\s+/),i=w.findIndex((x,k)=>k>0&&/^\d+$/.test(x));return(i>0?w.slice(0,i+1):w.slice(0,2)).join(" ")||"?"};
@@ -504,7 +520,7 @@ ${ms.length?`<p class="kwn">Lengkapi dulu di tab Mulai: ${ms.join(", ")}.</p>`:'
 <div class="g2">${fld("Nomor program (opsional)","lap.nop",L.nop)}${fld("Tempat, tanggal pengesahan (kosong = otomatis)","lap.tgl",L.tgl)}</div>
 <div class="scroll"><table><thead><tr><th>No.</th><th>Satuan pendidikan</th><th>Strategi</th><th>Prioritas</th></tr></thead><tbody>${o.map((s,i)=>`<tr><td>${i+1}</td><td><b>${E(s.n)}</b></td><td>${tag(s.st)}</td><td>${INFO[s.st].p}</td></tr>`).join("")||'<tr><td colspan="4">Belum ada data. Isi Lampiran 1 dan 3 lebih dulu.</td></tr>'}</tbody></table></div>
 ${pkUI()}
-<p class="np"><button class="btn bg" data-a="pv" data-k="prog">Pratinjau</button> <button class="btn" data-a="dl" data-k="prog">Unduh Program Kerja Lengkap (Word)</button></p>
+<p class="np"><button class="btn bg" data-a="pv" data-k="prog">Pratinjau</button> <button class="btn" data-a="dl" data-k="prog">Unduh Program Kerja Lengkap (Word)</button> <button class="btn bg" data-a="pp" data-k="prog">Cetak PDF</button></p>
 <p class="note">Setelah dibuka di Word, klik kanan Daftar Isi lalu pilih Perbarui Bidang (F9). Periksa dasar hukum dan lengkapi rincian anggaran sebelum disahkan.</p></div>`};
 /* ===== Contoh & Sinkron ===== */
 const emp=v=>!String(v==null?"":v).trim(),any=a=>(a||[]).some(Boolean),st=s=>s.st=strat(s);
@@ -638,6 +654,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-t],[data-a
   save();return keepGo()}
  if(d.a=="dl")return exportDocx(d.k);
  if(d.a=="pv")return previewDocx(d.k);
+ if(d.a=="pp")return previewDocx(d.k,true);
  if(d.a=="print")return print();
  save();keepGo()});
 let msg="",UP=0;
@@ -728,26 +745,32 @@ function buildDoc(key){const d=window.docx,AL=d.AlignmentType,ks=D.sk,o=order(),
    TB(["No.","Prioritas","Nama sekolah",...BL2.flatMap(b=>[1,2,3,4].map(w=>b+" "+w)),"Jml"],o.map((s,j)=>{const a=JD2(s);return [j+1,INFO[s.st].p,s.n,...a.map(x=>x?"v":""),a.filter(Boolean).length]}),{sz:12,ce:3})],
   _:()=>[]};
  if(key==="lap"||key==="prog")return LAP({d,AL,TB,sgc,PT,o,g,th,NB,prog:key==="prog"});
+  if(/^lap[1-4]$/.test(key))return LAP({d,AL,TB,sgc,PT,o,g,th,NB,tn:+key[3]});
  const keys=all?Object.keys(PT):[key];
  const head=all?[P("PERENCANAAN PENDAMPINGAN SATUAN PENDIDIKAN",{b:1,sz:28,al:AL.CENTER,af:40}),P("Komitmen Perubahan, Strategi dan Metode Pendampingan, Skala Prioritas, Dokumen Perencanaan",{al:AL.CENTER,af:40}),P("Tahun "+th,{b:1,al:AL.CENTER,af:200}),...id.map(r=>P(r[0]+" : "+(r[1]||""),{af:20}))]
   :[P("PERENCANAAN PENDAMPINGAN SATUAN PENDIDIKAN "+th,{b:1,sz:20,af:160})];
  const ch=[...head,...keys.flatMap(k=>PT[k]()),P("",{af:200}),
   new d.Table({width:{size:100,type:d.WidthType.PERCENTAGE},borders:{...nb,insideHorizontal:NB,insideVertical:NB},rows:[new d.TableRow({cantSplit:true,children:[...(!g.nk?[sgc([["Mengetahui,"],["Kepala Dinas Pendidikan Kepemudaan dan Olahraga"],[""],[""],[""],[g.kadis||"",1],...(g.pkd?[[g.pkd]]:[]),["NIP. "+(g.nipkd||"")]])]:[]),sgc([["Mengetahui,"],["Korwas/Korwaswil"],[""],[""],[""],[g.korwas||"",1],["NIP. "+(g.nipk||"")]]),sgc([[(g.tempat||"")+" "+sd],["Penyusun, Pengawas Pendamping"],[""],[""],[""],[g.nama||"",1],["NIP. "+(g.nip||"")]])]})]})];
  return new d.Document({sections:[{properties:{page:{size:{orientation:d.PageOrientation.LANDSCAPE},margin:{top:900,bottom:900,left:900,right:900}}},children:ch}]})}
-const FN={lap:"Laporan-Pendampingan",prog:"Program-Kerja-Pengawas",tw4p:"TW4-Pelaksanaan",tw4cd:"TW4-Catatan-Diskusi",tw4dk:"TW4-Dukungan",tw4ub:"TW4-Umpan-Balik",tw1:"TW3-Pelaksanaan",twcd:"TW3-Catatan-Diskusi",twdk:"TW3-Dukungan",twub:"TW3-Umpan-Balik",twjd:"TW3-Jadwal",ppapr:"Hasil-Diskusi-April",ppmei:"Hasil-Diskusi-Mei",ppjun:"Hasil-Diskusi-Juni",pp1:"Pendampingan-Perencanaan",ppjd:"Jadwal-Pendampingan-Perencanaan",all:"Perencanaan-Pendampingan",l1:"Lampiran-1-Kesadaran",l2:"Lampiran-2-Tingkat-Kesadaran",l3:"Lampiran-3-Kapasitas",l4:"Lampiran-4-Tingkat-Kapasitas",t3a:"Tabel-3A-Rapor-Pendidikan",l5:"Lampiran-5-Matriks",l67:"Lampiran-6-7-Strategi-Prioritas",rencana:"Rencana-Pendampingan",jadwal:"Jadwal-Kegiatan"};
-async function previewDocx(k){k=k||"all";
+const FN={lap1:"Laporan-Tahap-I",lap2:"Laporan-Tahap-II",lap3:"Laporan-Tahap-III",lap4:"Laporan-Tahap-IV",lap:"Laporan-Pendampingan",prog:"Program-Kerja-Pengawas",tw4p:"TW4-Pelaksanaan",tw4cd:"TW4-Catatan-Diskusi",tw4dk:"TW4-Dukungan",tw4ub:"TW4-Umpan-Balik",tw1:"TW3-Pelaksanaan",twcd:"TW3-Catatan-Diskusi",twdk:"TW3-Dukungan",twub:"TW3-Umpan-Balik",twjd:"TW3-Jadwal",ppapr:"Hasil-Diskusi-April",ppmei:"Hasil-Diskusi-Mei",ppjun:"Hasil-Diskusi-Juni",pp1:"Pendampingan-Perencanaan",ppjd:"Jadwal-Pendampingan-Perencanaan",all:"Perencanaan-Pendampingan",l1:"Lampiran-1-Kesadaran",l2:"Lampiran-2-Tingkat-Kesadaran",l3:"Lampiran-3-Kapasitas",l4:"Lampiran-4-Tingkat-Kapasitas",t3a:"Tabel-3A-Rapor-Pendidikan",l5:"Lampiran-5-Matriks",l67:"Lampiran-6-7-Strategi-Prioritas",rencana:"Rencana-Pendampingan",jadwal:"Jadwal-Kegiatan"};
+async function previewDocx(k,auto){k=k||"all";
  const old=document.getElementById("pvov");if(old)old.remove();
  const ov=document.createElement("div");ov.id="pvov";
  ov.style.cssText="position:fixed;inset:0;z-index:50;background:#6b7782;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)";
- ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--ac);color:var(--hf)"><b style="flex:1">Pratinjau dokumen</b><button class="hb" id="pvdl">Unduh Word</button><button class="hb" id="pvx">Tutup</button></div><div id="pvb" style="flex:1;overflow:auto;padding:8px"><p style="color:#fff;padding:12px">Menyiapkan pratinjau…</p></div>';
+ ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--ac);color:var(--hf)"><b style="flex:1">Pratinjau dokumen</b><button class="hb" id="pvpr">Cetak PDF</button><button class="hb" id="pvdl">Unduh Word</button><button class="hb" id="pvx">Tutup</button></div><div id="pvb" style="flex:1;overflow:auto;padding:8px"><p style="color:#fff;padding:12px">Menyiapkan pratinjau…</p></div>';
  document.body.appendChild(ov);
- ov.querySelector("#pvx").onclick=()=>ov.remove();ov.querySelector("#pvdl").onclick=()=>exportDocx(k);
+ ov.querySelector("#pvx").onclick=()=>ov.remove();ov.querySelector("#pvdl").onclick=()=>exportDocx(k);ov.querySelector("#pvpr").onclick=()=>printPv();
  const bd=ov.querySelector("#pvb");
  try{await loadS("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js");const blob=await window.docx.Packer.toBlob(buildDoc(k));
   if(!window.__dpv){await loadS("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");const keep=window.docx;await loadS("https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js");window.__dpv=window.docx;window.docx=keep}
   bd.innerHTML="";const note=document.createElement("p");note.style.cssText="color:#fff;font-size:13px;margin:4px 8px 10px";note.textContent="Pratinjau ini mendekati tampilan Word. Daftar Isi dan nomor halaman baru terisi setelah dibuka di Word (Perbarui Bidang / F9).";bd.appendChild(note);
-  const c=document.createElement("div");bd.appendChild(c);await window.__dpv.renderAsync(blob,c,null,{className:"docx",inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false})}
+  const c=document.createElement("div");bd.appendChild(c);await window.__dpv.renderAsync(blob,c,null,{className:"docx",inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false});if(auto)printPv()}
  catch(e){bd.innerHTML='<p style="color:#fff;padding:12px">Gagal membuat pratinjau: '+E((e&&e.message)||e)+'</p>'}}
+function printPv(){const ov=document.getElementById("pvov");if(!ov||!ov.querySelector("section.docx"))return alert("Pratinjau belum selesai dibuat. Tunggu sebentar lalu coba lagi.");
+ ov.querySelectorAll("section.docx").forEach(sc=>sc.classList.toggle("pvl",sc.offsetWidth>sc.offsetHeight));
+ const st=document.createElement("style");st.textContent="@page{size:A4;margin:0}@page pvlp{size:A4 landscape;margin:0}@page pvpt{size:A4 portrait;margin:0}body.pvp>*:not(#pvov){display:none!important}body.pvp #pvov{position:static!important;display:block!important;background:#fff!important;padding:0!important}body.pvp #pvov>div:first-child,body.pvp #pvb>p{display:none!important}body.pvp #pvb{overflow:visible!important;padding:0!important;background:#fff!important}body.pvp .docx-wrapper{background:#fff!important;padding:0!important;display:block!important}body.pvp .docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;page:pvpt;break-after:page;overflow:hidden}body.pvp .docx-wrapper>section.docx.pvl{page:pvlp}body.pvp .docx-wrapper>section.docx:last-child{break-after:auto}";
+ document.head.appendChild(st);document.body.classList.add("pvp");
+ const done=()=>{document.body.classList.remove("pvp");st.remove();removeEventListener("afterprint",done)};addEventListener("afterprint",done);setTimeout(()=>window.print(),200)}
 async function exportDocx(k){k=k||"all";try{
  let dl=null;if(window.claude&&claude.use){try{dl=await claude.use("downloads")}catch(e){}}
  await loadS("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js");const blob=await window.docx.Packer.toBlob(buildDoc(k));
@@ -940,8 +963,10 @@ async function boot(u,me){
   booted=true;mode="full";window.__isAdmin=me.role=="admin";window.__fillLocked=true;await loadDefault();
   const d=await getDoc(doc(db,"data",u.uid));
   if(d.exists()){try{window.__UD=JSON.parse(d.data().json)}catch(e){}}
-  let t;
-  window.__saveHook=D=>{clearTimeout(t);t=setTimeout(()=>setDoc(doc(db,"data",u.uid),{json:JSON.stringify(D),updatedAt:serverTimestamp()}).catch(e=>console.error(e)),800)};
+  let t,pend=null;
+  const wr=()=>{clearTimeout(t);if(!pend)return;const X=pend;pend=null;return setDoc(doc(db,"data",u.uid),{json:JSON.stringify(X),updatedAt:serverTimestamp()}).catch(e=>console.error(e))};
+  window.__saveHook=D=>{clearTimeout(t);pend=D;t=setTimeout(wr,800)};
+  if(!window.__flushOn){window.__flushOn=1;document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")wr()});addEventListener("pagehide",()=>wr())}
   const sc=document.createElement("script");sc.textContent=$("app-src").textContent;document.body.appendChild(sc);
   if(!d.exists())window.__saveHook(D);
   updateDoc(doc(db,"users",u.uid),{lastLogin:serverTimestamp()}).catch(()=>{});
