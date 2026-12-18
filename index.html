@@ -763,68 +763,29 @@ function yrNew(y,snap){if(+y>=2027){const n=JSON.parse(JSON.stringify(D0));n.g.t
  if(!n.sk.length)n.sk=[mk("","",[0,0,0,0],[0,0,0,0,0,0],f())];
  if(snap.ind)n.ind=snap.ind.slice();if(snap.inm)n.inm=Object.assign({},snap.inm);return n}
 function yrSwitch(y){y=String(y);if(y===YACT)return true;
- const q=+y>=2027?"Mulai data tahun "+y+" dari kosong? Isian dibuat sendiri oleh pengawas, atau gunakan Impor Laporan. Data tahun "+YACT+" tetap tersimpan.":"Buat data baru untuk tahun "+y+"?\nIdentitas dan daftar sekolah disalin dari tahun "+YACT+"; isian lainnya mulai kosong. Data tahun "+YACT+" tetap tersimpan.";
+ const q=+y>=2027?"Mulai data tahun "+y+" dari kosong? Isian dibuat sendiri oleh pengawas. Data tahun "+YACT+" tetap tersimpan.":"Buat data baru untuk tahun "+y+"?\nIdentitas dan daftar sekolah disalin dari tahun "+YACT+"; isian lainnya mulai kosong. Data tahun "+YACT+" tetap tersimpan.";
  if(!YRS[y]&&!confirm(q))return false;
  const snap=JSON.parse(JSON.stringify(D));delete snap._yrs;YRS[YACT]=snap;
  let n=YRS[y];delete YRS[y];if(!n)n=yrNew(y,snap);
  D=n;YACT=y;KM=null;loadInd();yrFix();save();yrPaint();go(cur);return true}
 function yrPaint(){let w=document.getElementById("yrw");
  if(!w){w=document.createElement("label");w.id="yrw";w.style.cssText="display:flex;gap:6px;align-items:center;font-size:13px";
-  w.innerHTML='Tahun <select id="yrsel" class="hb" title="Data tiap tahun tersimpan terpisah"></select> <button class="hb" id="yrimp" title="Impor / hapus laporan">Impor Laporan</button> <button class="hb" id="yrexp" title="Unduh data tahun ini (.json)">Ekspor</button>';
+  w.innerHTML='Tahun <select id="yrsel" title="Data tiap tahun tersimpan terpisah" style="background:#fff;color:#000;border:1px solid #000;border-radius:6px;padding:4px 8px;font-weight:700;font-size:13px"></select> <button class="hb" id="yrimp" title="Hapus laporan atau program tahun tertentu">Hapus Data</button>';
   const u=document.getElementById("uname");u.parentNode.insertBefore(w,u);
-  document.getElementById("yrsel").addEventListener("change",e=>{if(yrSwitch(e.target.value)===false)yrPaint()});document.getElementById("yrimp").onclick=yrImportUI;document.getElementById("yrexp").onclick=yrExport}
+  document.getElementById("yrsel").addEventListener("change",e=>{if(yrSwitch(e.target.value)===false)yrPaint()});document.getElementById("yrimp").onclick=yrDelUI}
  const s=document.getElementById("yrsel"),set=new Set([YACT,...Object.keys(YRS)]);for(let y=2027;y<=2035;y++)set.add(String(y));
- s.innerHTML=[...set].filter(y=>/^\d{4}$/.test(y)).sort().map(y=>`<option value="${y}"${y==YACT?" selected":""}>${y}${+y<2027?" (arsip)":""}${y==YACT||YRS[y]?" \u25CF":""}</option>`).join("");s.disabled=!!window.__RO}
-function yrExport(all){yrFix();const o=JSON.parse(JSON.stringify(D));delete o._yrs;if(all===true&&Object.keys(YRS).length)o._yrs=JSON.parse(JSON.stringify(YRS));
- const b=new Blob([JSON.stringify(o)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="program-pengawas-"+(all===true?"semua-tahun":YACT)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-function yrParse(txt){
- let o=JSON.parse(String(txt).trim());if(typeof o=="string")o=JSON.parse(o);if(o&&typeof o.json=="string")o=JSON.parse(o.json);
- const ok=x=>x&&typeof x=="object"&&Array.isArray(x.sk)&&x.sk.length;
- if(!ok(o))throw new Error("Data tidak dikenali sebagai laporan program kerja pengawas. Gunakan berkas .json hasil tombol Ekspor, atau data salinan dari aplikasi lama.");
- const yr=x=>{const v=String(x&&x.g&&x.g.thn||"").trim();return /^20\d\d$/.test(v)?v:null},items=[],seen={};
- const add=(x,y)=>{if(y&&seen[y])return;if(y)seen[y]=1;items.push({y,o:x})};
- const all=o._yrs&&typeof o._yrs=="object"?o._yrs:{};
- add(o,yr(o));Object.keys(all).forEach(k=>{if(/^20\d\d$/.test(k)&&ok(all[k]))add(all[k],k)});
- return items}
-function yrSum(o){const sk=o.sk||[];let pb=0,kv=0,sc=0;
- sk.forEach(s=>{if(s.pb&&Object.keys(s.pb).length)pb++;if(Array.isArray(s.kv))kv+=s.kv.length;if(Array.isArray(s.rp)&&s.rp.some(x=>x!=null))sc++});
- const nm=sk.slice(0,4).map(s=>s.n||"(tanpa nama)").join(", ")+(sk.length>4?", dst.":"");
- return "Pengawas: "+((o.g&&o.g.nama)||"(belum diisi)")+" · "+sk.length+" sekolah ("+nm+") · skor terisi "+sc+" sekolah · catatan bulanan "+pb+" sekolah · kunjungan "+kv}
-function yrImportApply(txt,sel){
- const items=yrParse(txt);sel=String(sel);
- items.forEach(it=>{if(items.length==1||!it.y||+it.y<2025)it.y=sel});
- const ow=[...new Set(items.filter(it=>it.y===YACT||YRS[it.y]).map(it=>it.y))].sort();
- if(ow.length&&!confirm("Data tahun "+ow.join(", ")+" sudah ada dan akan diganti dengan data yang diimpor. Lanjutkan?"))return false;
- let first=null;
- items.forEach(it=>{const o=it.o,y=it.y;delete o._yrs;o.g=o.g||{};o.g.thn=y;
-  for(let m=0;m<12;m++){const k="t"+(m+1),v=String(o.g[k]||"").trim();if(v&&!v.endsWith(y))o.g[k]=lastFri(+y,m)}
-  if(y===YACT){D=o;KM=null;loadInd();yrFix()}else{YRS[y]=o;if(!first)first=y}});
- if(first&&!items.some(it=>it.y===YACT))yrSwitch(first);else{save();yrPaint();go(cur)}
- return true}
-function yrPreview(){
- const t=document.getElementById("yit").value,b=document.getElementById("yip"),ok=document.getElementById("yiok"),sy=document.getElementById("yiy");
- if(!t.trim()){b.innerHTML="";ok.disabled=true;return}
- try{const it=yrParse(t);ok.disabled=false;
-  if(it.length==1){const y=it[0].y;if(y&&+y>=2025&&+y<=2035)sy.value=y;
-   b.innerHTML="<b>Dikenali:</b> laporan program kerja pengawas"+(y?", tahun terbaca <b>"+E(y)+"</b>":"")+". Akan masuk ke tahun <b>"+E(sy.value)+"</b> (ubah di pilihan Tahun tujuan bila perlu).<br>"+E(yrSum(it[0].o))}
-  else b.innerHTML="<b>Dikenali:</b> cadangan beberapa tahun. Tiap tahun masuk ke tahun masing-masing:<br>"+it.map(x=>"• <b>"+E(x.y||sy.value)+"</b>: "+E(yrSum(x.o))).join("<br>")}
- catch(e){ok.disabled=true;b.innerHTML="⚠ "+E(e.message)}}
-function yrImportUI(){
- if(window.__RO)return alert("Mode pratinjau: akun Anda belum disetujui, jadi impor belum bisa dilakukan.");
+ s.innerHTML=[...set].filter(y=>/^\d{4}$/.test(y)).sort().map(y=>`<option value="${y}" style="background:#fff;color:#000"${y==YACT?" selected":""}>${y}${y==YACT||YRS[y]?" \u25CF":""}</option>`).join("");s.disabled=!!window.__RO}
+function yrDelUI(){
+ if(window.__RO)return alert("Mode pratinjau: akun Anda belum disetujui, jadi penghapusan belum bisa dilakukan.");
  if(document.getElementById("yimp"))return;
  const p=document.createElement("div");p.id="yimp";p.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:20px";
- let ys="";for(let y=2025;y<=2035;y++)ys+=`<option value="${y}">${y}${y==YACT?" (tahun aktif)":YRS[y]?" (sudah ada data)":""}</option>`;
- p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Impor &amp; hapus laporan</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih berkas <b>.json</b> (hasil tombol Ekspor di aplikasi ini atau aplikasi lama) atau tempel datanya. Aplikasi mengenali isinya dan menampilkan ringkasannya dulu: tahun, pengawas, sekolah, dan bagian yang terisi. Setelah diimpor, laporan masuk ke tahun yang sesuai dan bisa diedit seperti biasa. Cadangan beberapa tahun otomatis dibagi ke tahun masing-masing. Tanpa impor, tahun 2027 ke atas dimulai kosong dan diisi sendiri oleh pengawas.</p><div class="fg"><label>Tahun tujuan<select id="yiy">${ys}</select></label><label>Berkas laporan (.json)<input type="file" id="yif" accept=".json,.txt,application/json"></label></div><label>atau tempel data di sini<textarea id="yit" rows="7" placeholder="Tempel di sini…"></textarea></label><div id="yip" class="note" style="margin:8px 0"></div><p><button class="btn" id="yiok" disabled>Impor</button> <button class="btn bg" id="yibk">Unduh cadangan semua tahun</button></p></div><div class="card"><h3 style="margin:0 0 6px">Hapus data tahun tujuan</h3><p class="note">Untuk mengganti isi tahun yang dipilih di atas, lalu isi ulang sendiri atau impor. <b>Hapus laporan</b>: catatan pelaksanaan Tahap III–IV, jadwal TW-III &amp; IV, hasil diskusi, dan teks laporan resmi. <b>Hapus program</b>: pemetaan, skor Rapor, catatan pendampingan perencanaan, jadwal pendampingan, kalender kunjungan, dan tanggal kegiatan. Keduanya tidak menghapus identitas dan daftar sekolah. <b>Hapus semua</b> mengosongkan juga identitas dan sekolah.</p><p><button class="btn bg" id="ydl">Hapus laporan</button> <button class="btn bg" id="ydp">Hapus program</button> <button class="btn bg" id="yda">Hapus semua</button></p></div></div>`;
+ const set=new Set([YACT,...Object.keys(YRS)]);for(let y=2027;y<=2035;y++)set.add(String(y));
+ const ys=[...set].filter(y=>/^\d{4}$/.test(y)).sort().map(y=>`<option value="${y}">${y}${y==YACT?" (tahun aktif)":YRS[y]?" (ada data)":""}</option>`).join("");
+ p.innerHTML=`<div style="max-width:720px;margin:auto"><div class="arow" style="border:0"><h2 style="margin:0">Hapus data tahun</h2><button class="btn bg" id="yix">Tutup</button></div><div class="card"><p class="note">Pilih tahun, lalu hapus bagian yang ingin diganti. Setelah itu isi ulang sendiri. Isian yang dihapus tidak bisa dikembalikan, dan data tahun lain tidak berubah.</p><label>Tahun<select id="yiy">${ys}</select></label><p class="note"><b>Hapus laporan</b>: catatan pelaksanaan Tahap III–IV, jadwal TW-III &amp; IV, hasil diskusi, dan teks laporan resmi. <b>Hapus program</b>: pemetaan, skor Rapor, catatan pendampingan perencanaan, jadwal pendampingan, kalender kunjungan, dan tanggal kegiatan. Keduanya tidak menghapus identitas dan daftar sekolah. <b>Hapus semua</b> mengosongkan juga identitas dan sekolah.</p><p><button class="btn bg" id="ydl">Hapus laporan</button> <button class="btn bg" id="ydp">Hapus program</button> <button class="btn bg" id="yda">Hapus semua</button></p></div></div>`;
  document.body.appendChild(p);
  document.getElementById("yiy").value=YACT;
  document.getElementById("yix").onclick=()=>p.remove();
- document.getElementById("yibk").onclick=()=>yrExport(true);
- [["ydl","lap"],["ydp","prog"],["yda","all"]].forEach(([id,k])=>document.getElementById(id).onclick=()=>yrDel(k,document.getElementById("yiy").value));
- document.getElementById("yit").addEventListener("input",yrPreview);
- document.getElementById("yiy").addEventListener("change",yrPreview);
- document.getElementById("yif").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById("yit").value=r.result;yrPreview()};r.readAsText(f)};
- document.getElementById("yiok").onclick=()=>{try{const t=document.getElementById("yit").value;if(!t.trim())return alert("Pilih berkas atau tempel data dulu.");if(yrImportApply(t,document.getElementById("yiy").value))p.remove()}catch(e){alert(e.message)}}}
-
+ [["ydl","lap"],["ydp","prog"],["yda","all"]].forEach(([id,k])=>document.getElementById(id).onclick=()=>yrDel(k,document.getElementById("yiy").value))}
 function yrDel(kind,y){y=String(y);const act=y===YACT,o=act?D:YRS[y];
  if(!o)return alert("Tahun "+y+" belum ada datanya.");
  const nm={lap:"laporan",prog:"program",all:"semua data (termasuk identitas dan daftar sekolah)"}[kind];
