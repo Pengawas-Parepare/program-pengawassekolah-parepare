@@ -878,7 +878,7 @@ async function keepSig(bl){try{await loadS(JSZ);const z=await JSZip.loadAsync(bl
  const kp=p=>{let pr=[...p.children].find(c=>c.localName=="pPr");if(!pr){pr=doc.createElementNS(W,"w:pPr");p.insertBefore(pr,p.firstChild)}
   let k=[...pr.children].find(c=>c.localName=="keepNext");if(k){k.removeAttributeNS(W,"val");return}
   k=doc.createElementNS(W,"w:keepNext");const ps=[...pr.children].find(c=>c.localName=="pStyle");pr.insertBefore(k,ps?ps.nextSibling:pr.firstChild)};
- const sg=e=>e.localName=="tbl"&&rows(e).length==1&&/NIP\./.test(e.textContent)&&/(Penyusun|Mengetahui|Mengesahkan)/.test(e.textContent);
+ const sg=e=>e.localName=="tbl"&&rows(e).length==1&&/NIP\./.test(e.textContent);
  let n=0;
  ks.forEach((e,i)=>{if(!sg(e))return;n++;let j=i-1,got=0;while(j>=0&&!got){const p=ks[j];
   if(p.localName=="p"){kp(p);if(p.textContent.trim()||L(p,"br").some(b=>b.getAttributeNS(W,"type")=="page"))got=1}
@@ -887,7 +887,7 @@ async function keepSig(bl){try{await loadS(JSZ);const z=await JSZip.loadAsync(bl
   j--}});
  if(!n)return bl;
  {let s=new XMLSerializer().serializeToString(doc);if(!/^\s*<\?xml/.test(s))s='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+s;z.file("word/document.xml",s)}return await z.generateAsync({type:"blob"})}catch(e){return bl}}
-function keepSigPv(sc){const sg=e=>e&&e.tagName=="TABLE"&&e.rows.length==1&&/NIP\./.test(e.textContent)&&/(Penyusun|Mengetahui|Mengesahkan)/.test(e.textContent);
+function keepSigPv(sc){const sg=e=>e&&e.tagName=="TABLE"&&e.rows.length==1&&/NIP\./.test(e.textContent);
  sc.querySelectorAll("table").forEach(s=>{if(!sg(s))return;let e=s.previousElementSibling,got=0;
   while(e&&!got){e.style.breakAfter="avoid";
    if(e.tagName=="TABLE"){if(!sg(e)){e.style.breakInside="";[...e.rows].slice(-2).forEach(r=>r.style.breakAfter="avoid");got=1}}
