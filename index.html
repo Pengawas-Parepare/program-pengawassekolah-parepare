@@ -1032,6 +1032,15 @@ async function exportDocx(k){k=k||"all";try{
  const fn=FN[k]+"-"+((D.g.thn||"").replace(/[^\w-]/g,"")||"dokumen")+".docx";if(dl)await dl.save({filename:fn,data:blob});else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
  catch(e){if(e&&e.code=="declined")return;alert("Gagal membuat file Word: "+((e&&e.message)||e))}}
 {const h=document.getElementById("ttl");h.addEventListener("input",()=>{D.g.judul=h.textContent.trim();document.title=D.g.judul||"Program Kerja Pengawas Sekolah";save()});h.addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();h.blur()}});h.addEventListener("blur",()=>{if(!h.textContent.trim()){D.g.judul="";h.textContent="Program Kerja Pengawas Sekolah";save()}})}
+function gantiTahun(D,cur,to){const a=D.arsip||{},now=Object.assign({},D);delete now.arsip;a[cur]=JSON.parse(JSON.stringify(now));let n;
+ if(a[to]){n=a[to];delete a[to]}else{n=JSON.parse(JSON.stringify(now));for(let i=1;i<=12;i++)n.g["t"+i]="";delete n.kr;delete n.lap;
+  n.sk.forEach(s=>["jd","jd2","kv","lpbd","lrkt","lt","pb","tw"].forEach(k=>delete s[k]));
+  const geser=t=>String(t??"").replace(/\b20\d\d\b/g,v=>+v>=cur?String(+v+to-cur):v);
+  if(n.pt&&n.pt.m)n.pt.m.forEach(m=>{delete m.rp;["sa","ou","th","pl","dm"].forEach(k=>{if(m[k]!=null)m[k]=geser(m[k])});m.l.forEach(l=>{l.t=geser(l.t);l.s=0;l.d="";l.n=""})})}
+ n.g.thn=String(to);n.arsip=a;return n}
+function tahunCard(){const y=ptY(),ada=Object.keys(D.arsip||{}).sort();return`<div class="card np"><h3>Tahun program: ${y}</h3><p class="note">Pindah ke tahun baru menyalin identitas, sekolah binaan, pemetaan, Rapor, dan kegiatan. Jadwal, kunjungan, catatan, dan laporan dimulai kosong. Isian tahun ${y} tersimpan sebagai arsip.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-th="${y+1}">Pindah ke ${y+1} ›</button>${ada.filter(t=>t!=y+1).map(t=>`<button class="btn bg" data-th="${t}">Buka arsip ${t}</button>`).join("")}</div></div>`}
+["Mulai","Data & Contoh"].forEach(k=>{const f=T[k];T[k]=()=>tahunCard()+f()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-th]");if(!b)return;const y=ptY(),to=+b.dataset.th;if(!confirm("Pindah dari tahun "+y+" ke "+to+"? Isian "+y+" tetap tersimpan dan bisa dibuka lagi."))return;D=gantiTahun(D,y,to);loadInd();PTM=null;KM=null;save();go(cur)});
 go(0);
 </script>
 <style>
