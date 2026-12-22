@@ -1041,6 +1041,11 @@ function gantiTahun(D,cur,to){const a=D.arsip||{},now=Object.assign({},D);delete
 function tahunCard(){const y=ptY(),ada=Object.keys(D.arsip||{}).sort();return`<div class="card np"><h3>Tahun program: ${y}</h3><p class="note">Pindah ke tahun baru menyalin identitas, sekolah binaan, pemetaan, Rapor, dan kegiatan. Jadwal, kunjungan, catatan, dan laporan dimulai kosong. Isian tahun ${y} tersimpan sebagai arsip.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-th="${y+1}">Pindah ke ${y+1} ›</button>${ada.filter(t=>t!=y+1).map(t=>`<button class="btn bg" data-th="${t}">Buka arsip ${t}</button>`).join("")}</div></div>`}
 ["Mulai","Data & Contoh"].forEach(k=>{const f=T[k];T[k]=()=>tahunCard()+f()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-th]");if(!b)return;const y=ptY(),to=+b.dataset.th;if(!confirm("Pindah dari tahun "+y+" ke "+to+"? Isian "+y+" tetap tersimpan dan bisa dibuka lagi."))return;D=gantiTahun(D,y,to);loadInd();PTM=null;KM=null;save();go(cur)});
+function contohJenjang(j){const a=D.arsip,N={paud:["TK Contoh Melati","TK Contoh Mawar","PAUD Contoh Tunas Bangsa"],sd:["SD Negeri 1 Contoh","SD Negeri 2 Contoh","SD Islam Terpadu Contoh"],smp:["SMP Negeri 1 Contoh","SMP Negeri 2 Contoh","SMP Islam Contoh"]}[j],n=JSON.parse(JSON.stringify(EX));
+ if(N)n.sk=n.sk.slice(0,3).map((s,i)=>({n:N[i],id:String(10000001+i),kp:s.kp,mp:s.mp,rp:s.rp,pb:{},jd:Array(24).fill(0),lpbd:"",lrkt:"",...(j=="paud"?{ik:BASE.filter(c=>!NAI.includes(c))}:{})}));
+ if(a)n.arsip=a;D=n;loadInd();PTM=null;KM=null;if(N)ptSeed(j);save()}
+{const f=T["Data & Contoh"];T["Data & Contoh"]=()=>`<div class="card np"><h3>Contoh isian per jenjang</h3><p class="note">Mengganti isian tahun yang sedang dibuka dengan data contoh. Arsip tahun lain tetap ada. Unduh cadangan dulu.</p><div style="display:flex;gap:6px;flex-wrap:wrap">${[["paud","TK / PAUD"],["sd","SD"],["smp","SMP"]].map(([k,t])=>`<button class="btn" data-ct="${k}">Contoh ${t}</button>`).join("")}<button class="btn bg" data-ct="std">Kembali ke contoh standar</button></div></div>`+f()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ct]");if(!b||!confirm("Isian tahun ini akan diganti dengan data contoh. Lanjutkan?"))return;contohJenjang(b.dataset.ct);go(cur)});
 go(0);
 </script>
 <style>
